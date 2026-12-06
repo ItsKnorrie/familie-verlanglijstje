@@ -1,5 +1,33 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  onSnapshot,
+  doc,
+  updateDoc,
+  deleteDoc,
+  query,
+  orderBy,
+  getDocs
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDz6Fd42QHT6dTX1vEmz32JJ7swB4VckRU",
+  authDomain: "family-wishlist-3b8da.firebaseapp.com",
+  projectId: "family-wishlist-3b8da",
+  storageBucket: "family-wishlist-3b8da.firebasestorage.app",
+  messagingSenderId: "309777941891",
+  appId: "1:309777941891:web:08498ab2dd4bd9479322b6"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const wishesCollection = collection(db, "wishes");
+
 const GEZINSLEDEN = ["mama", "atse", "jorre", "fenne"];
-const STORAGE_KEY = "familie_verlanglijstje_items_v1";
+const LOCAL_STORAGE_KEY = "familie_verlanglijstje_items_v1";
+const MIGRATED_FLAG_KEY = "familie_verlanglijstje_migrated_v1";
 const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
 const SLEIGH_INTERVAL_MS = 60000;
 
@@ -67,6 +95,12 @@ function normalizeUrl(rawUrl) {
   return "https://" + cleaned;
 }
 
+function escapeHtml(text) {
+  const div = document.createElement("div");
+  div.textContent = text || "";
+  return div.innerHTML;
+}
+
 function detectEditorFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const fromQuery = (params.get("persoon") || "").toLowerCase().trim();
@@ -85,15 +119,6 @@ function detectEditorFromUrl() {
 const activeEditor = detectEditorFromUrl();
 let selectedStars = 3;
 let allWishes = [];
-
-try {
-  allWishes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  if (!Array.isArray(allWishes)) {
-    allWishes = [];
-  }
-} catch (e) {
-  allWishes = [];
-}
 
 const statusEl = document.getElementById("editorStatus");
 const formBox = document.getElementById("formBox");
@@ -118,10 +143,6 @@ document.querySelectorAll("#starPicker span").forEach(function (star) {
   });
 });
 
-function saveWishes() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(allWishes));
-}
-
 function renderColumns() {
   const container = document.getElementById("columnsContainer");
 
@@ -140,12 +161,13 @@ function renderColumns() {
         const starText = "★".repeat(starsCount) + "☆".repeat(5 - starsCount);
         const safeShopUrl = normalizeUrl(w.link);
         const safeImgUrl = normalizeUrl(w.image) || FALLBACK_IMG;
+        const safeName = escapeHtml(w.name);
 
         const shopHtml = safeShopUrl
           ? '<a class="shop-link" href="' + safeShopUrl + '" target="_blank" rel="noopener noreferrer">Bekijk winkel ↗</a>'
           : "<span></span>";
         const claimHtml = showClaimForViewer
-          ? '<button class="claim-btn" data-id="' + w.id + '">' + (w.claimed ? "✅ Gekocht" : "🎁 Claim cadeau") + "</button>"
+          ? '<button class="claim-btn" data-id="' + w.id + '" data-claimed="' + (w.claimed ? "1" : "0") + '">' + (w.claimed ? "✅ Gekocht" : "🎁 Claim cadeau") + "</button>"
           : "";
         const delHtml = isMine
           ? '<button class="del-btn" data-id="' + w.id + '">Verwijder</button>'
@@ -153,9 +175,9 @@ function renderColumns() {
 
         return (
           '<div class="card' + claimedClass + '">' +
-            '<img src="' + safeImgUrl + '" alt="' + w.name + '" />' +
+            '<img src="' + safeImgUrl + '" alt="' + safeName + '" />' +
             '<div class="card-body">' +
-              "<strong>" + w.name + "</strong>" +
+              "<strong>" + safeName + "</strong>" +
               '<div class="stars">' + starText + "</div>" +
               '<div class="card-actions">' +
                 shopHtml +
@@ -184,34 +206,40 @@ function renderColumns() {
   }).join("");
 
   container.querySelectorAll(".claim-btn").forEach(function (btn) {
-    btn.addEventListener("click", function () {
+    btn.addEventListener("click", async function () {
       const id = btn.dataset.id;
-      allWishes = allWishes.map(function (w) {
-        return w.id === id ? Object.assign({}, w, { claimed: !w.claimed }) : w;
-      });
-      saveWishes();
-      renderColumns();
+      const currentlyClaimed = btn.dataset.claimed === "1";
+      try {
+        await updateDoc(doc(db, "wishes", id), {
+          claimed: !currentlyClaimed
+        });
+      } catch (err) {
+        console.error(err);
+        alert("Kon status niet aanpassen. Controleer je internetverbinding of Firestore-regels.");
+      }
     });
   });
 
   container.querySelectorAll(".del-btn").forEach(function (btn) {
-    btn.addEventListener("click", function () {
+    btn.addEventListener("click", async function () {
       if (!activeEditor) return;
       const id = btn.dataset.id;
-      allWishes = allWishes.filter(function (w) {
-        return w.id !== id;
-      });
-      saveWishes();
-      renderColumns();
+      try {
+        await deleteDoc(doc(db, "wishes", id));
+      } catch (err) {
+        console.error(err);
+        alert("Kon cadeau niet verwijderen.");
+      }
     });
   });
 }
 
-document.getElementById("addBtn").addEventListener("click", function () {
+document.getElementById("addBtn").addEventListener("click", async function () {
   if (!activeEditor) {
     return alert("Je kunt enkel toevoegen via jouw persoonlijke link.");
   }
 
+  const addBtn = this;
   const name = document.getElementById("itemInput").value.trim();
   const image = normalizeUrl(document.getElementById("imgInput").value);
   const link = normalizeUrl(document.getElementById("linkInput").value);
@@ -220,23 +248,105 @@ document.getElementById("addBtn").addEventListener("click", function () {
     return alert("Vul een naam in voor het cadeau.");
   }
 
-  allWishes.unshift({
-    id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 7),
-    person: activeEditor,
-    name: name,
-    image: image || FALLBACK_IMG,
-    link: link,
-    stars: selectedStars,
-    claimed: false
-  });
+  addBtn.disabled = true;
+  addBtn.textContent = "Bezig met opslaan...";
 
-  saveWishes();
-  renderColumns();
+  try {
+    await addDoc(wishesCollection, {
+      person: activeEditor,
+      name: name,
+      image: image || FALLBACK_IMG,
+      link: link,
+      stars: selectedStars,
+      claimed: false,
+      createdAt: Date.now()
+    });
 
-  document.getElementById("itemInput").value = "";
-  document.getElementById("imgInput").value = "";
-  document.getElementById("linkInput").value = "";
+    document.getElementById("itemInput").value = "";
+    document.getElementById("imgInput").value = "";
+    document.getElementById("linkInput").value = "";
+  } catch (err) {
+    console.error(err);
+    alert("Opslaan mislukt! Controleer of Firestore in Firebase is aangemaakt in 'test mode'.");
+  } finally {
+    addBtn.disabled = false;
+    addBtn.textContent = "+ Toevoegen aan mijn lijst";
+  }
 });
+
+async function syncLocalStorageToFirestore() {
+  if (localStorage.getItem(MIGRATED_FLAG_KEY) === "1") return;
+
+  let localWishes = [];
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (!raw) {
+      localStorage.setItem(MIGRATED_FLAG_KEY, "1");
+      return;
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      localStorage.setItem(MIGRATED_FLAG_KEY, "1");
+      return;
+    }
+    localWishes = parsed;
+  } catch (e) {
+    return;
+  }
+
+  try {
+    const existingSnap = await getDocs(wishesCollection);
+    const existingKeys = new Set(
+      existingSnap.docs.map(function (d) {
+        const data = d.data() || {};
+        return String(data.person || "").toLowerCase() + "::" + String(data.name || "").trim().toLowerCase();
+      })
+    );
+
+    for (let i = 0; i < localWishes.length; i++) {
+      const item = localWishes[i] || {};
+      const person = String(item.person || "").toLowerCase().trim();
+      const name = String(item.name || "").trim();
+      if (!GEZINSLEDEN.includes(person) || !name) continue;
+
+      const key = person + "::" + name.toLowerCase();
+      if (existingKeys.has(key)) continue;
+
+      await addDoc(wishesCollection, {
+        person: person,
+        name: name,
+        image: normalizeUrl(item.image) || FALLBACK_IMG,
+        link: normalizeUrl(item.link),
+        stars: Math.max(1, Math.min(5, Number(item.stars) || 3)),
+        claimed: Boolean(item.claimed),
+        createdAt: Number(item.createdAt) || Date.now() - i * 1000
+      });
+      existingKeys.add(key);
+    }
+
+    localStorage.setItem(MIGRATED_FLAG_KEY, "1");
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
+  } catch (err) {
+    console.error("Migratie naar Firestore mislukt:", err);
+  }
+}
+
+// Live luisteren naar alle wijzigingen in Firestore
+const wishesQuery = query(wishesCollection, orderBy("createdAt", "desc"));
+onSnapshot(
+  wishesQuery,
+  function (snapshot) {
+    allWishes = snapshot.docs.map(function (docSnap) {
+      return Object.assign({ id: docSnap.id }, docSnap.data());
+    });
+    renderColumns();
+  },
+  function (err) {
+    console.error("Firestore fout:", err);
+    renderColumns();
+  }
+);
 
 initHolidayDecor();
 renderColumns();
+syncLocalStorageToFirestore();
