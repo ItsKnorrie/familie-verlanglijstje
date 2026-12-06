@@ -109,15 +109,6 @@ if (activeEditor) {
   statusEl.textContent = "Alleen bekijken (gebruik ?persoon=naam in de link om te bewerken)";
 }
 
-document.getElementById("themeToggle").addEventListener("click", function () {
-  document.body.classList.toggle("sinterklaas");
-  const isSint = document.body.classList.contains("sinterklaas");
-  document.getElementById("pageTitle").textContent = isSint
-    ? "🚢 Familie Sinterklaas Verlanglijstje"
-    : "🎄 Familie Kerst Verlanglijstje";
-  this.textContent = isSint ? "Naar Kerst 🎄" : "Naar Sinterklaas 🎁";
-});
-
 document.querySelectorAll("#starPicker span").forEach(function (star) {
   star.addEventListener("click", function () {
     selectedStars = Number(star.dataset.val);
