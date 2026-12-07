@@ -11,6 +11,7 @@ import {
   addDoc,
   onSnapshot,
   doc,
+  setDoc,
   updateDoc,
   deleteDoc,
   query,
@@ -31,6 +32,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const wishesCollection = collection(db, "wishes");
+const globalSettingsDoc = doc(db, "settings", "global");
 
 const GEZINSLEDEN = ["mama", "atse", "jorre", "fenne"];
 const MEMBER_EMAILS = {
@@ -45,74 +47,17 @@ const EMAIL_TO_MEMBER = Object.fromEntries(
 
 const LOCAL_STORAGE_KEY = "familie_verlanglijstje_items_v1";
 const MIGRATED_FLAG_KEY = "familie_verlanglijstje_migrated_v1";
-const THEME_STORAGE_KEY = "familie_verlanglijstje_theme";
 const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
 const SLEIGH_INTERVAL_MS = 60000;
-const BOAT_INTERVAL_MS = 45000;
-
-function getSavedTheme() {
-  const saved = (localStorage.getItem(THEME_STORAGE_KEY) || "").toLowerCase().trim();
-  return saved === "sinterklaas" ? "sinterklaas" : "christmas";
-}
-
-let activeTheme = getSavedTheme();
-
-function updateThemeUI() {
-  const isSint = activeTheme === "sinterklaas";
-  document.body.classList.toggle("theme-sinterklaas", isSint);
-
-  const pageTitle = document.getElementById("pageTitle");
-  if (pageTitle) {
-    pageTitle.textContent = isSint
-      ? " Sinterklaas Verlanglijstje"
-      : "🎄 Familie Kerst Verlanglijstje";
-  }
-  document.title = isSint
-    ? "Familie Sinterklaas Verlanglijstje"
-    : "Familie Kerst Verlanglijstje";
-
-  const christmasBtn = document.getElementById("themeChoiceChristmas");
-  const sintBtn = document.getElementById("themeChoiceSinterklaas");
-  const christmasBadge = document.getElementById("badgeChristmas");
-  const sintBadge = document.getElementById("badgeSinterklaas");
-
-  if (christmasBtn && sintBtn && christmasBadge && sintBadge) {
-    christmasBtn.classList.toggle("selected", !isSint);
-    sintBtn.classList.toggle("selected", isSint);
-    christmasBadge.textContent = !isSint ? "Actief" : "Kies";
-    sintBadge.textContent = isSint ? "Actief" : "Kies";
-  }
-}
-
-function setTheme(themeName) {
-  activeTheme = themeName === "sinterklaas" ? "sinterklaas" : "christmas";
-  localStorage.setItem(THEME_STORAGE_KEY, activeTheme);
-  updateThemeUI();
-  if (activeTheme === "sinterklaas") {
-    triggerSteamboatSail();
-  } else {
-    triggerSleighFlyby();
-  }
-}
 
 function triggerSleighFlyby() {
-  if (activeTheme === "sinterklaas") return;
+  if (document.body.classList.contains("theme-sinterklaas")) return;
   const sleigh = document.getElementById("sleighScene");
   if (!sleigh) return;
 
   sleigh.classList.remove("fly-now");
   void sleigh.offsetWidth;
   sleigh.classList.add("fly-now");
-}
-
-function triggerSteamboatSail() {
-  if (activeTheme !== "sinterklaas") return;
-  const boat = document.getElementById("steamboatScene");
-  if (!boat) return;
-
-  boat.classList.remove("sail-now");
-  void boat.offsetWidth;
-  boat.classList.add("sail-now");
 }
 
 function initHolidayDecor() {
@@ -157,41 +102,8 @@ function initHolidayDecor() {
     snowContainer.innerHTML = flakesHtml;
   }
 
-  const pepernotenContainer = document.getElementById("pepernotenContainer");
-  if (pepernotenContainer) {
-    let notesHtml = "";
-    for (let i = 0; i < 36; i++) {
-      const left = ((i * 23) % 100) + ((i % 5) * 0.6);
-      const size = 11 + (i % 4) * 3;
-      const duration = 6.5 + (i % 5) * 1.4;
-      const delay = -(i % 9) * 1.1;
-
-      notesHtml +=
-        '<span class="pepernoot" style="left:' +
-        left.toFixed(2) +
-        "%;width:" +
-        size +
-        "px;height:" +
-        Math.round(size * 0.85) +
-        "px;animation-duration:" +
-        duration +
-        "s;animation-delay:" +
-        delay +
-        's;"></span>';
-    }
-    pepernotenContainer.innerHTML = notesHtml;
-  }
-
-  updateThemeUI();
-
-  if (activeTheme === "sinterklaas") {
-    triggerSteamboatSail();
-  } else {
-    triggerSleighFlyby();
-  }
-
+  triggerSleighFlyby();
   setInterval(triggerSleighFlyby, SLEIGH_INTERVAL_MS);
-  setInterval(triggerSteamboatSail, BOAT_INTERVAL_MS);
 }
 
 function normalizeUrl(rawUrl) {
@@ -219,13 +131,17 @@ function resolveMemberFromUser(user) {
 
 let currentUser = null;
 let activeEditor = null;
+let activeTheme = "kerst";
+let isUpdatingTheme = false;
 let pendingMemberForLogin = null;
 let isSigningIn = false;
 let selectedStars = 3;
 let uploadedImageDataUrl = "";
 let allWishes = [];
 let unsubscribeWishes = null;
+let unsubscribeSettings = null;
 
+const pageTitle = document.getElementById("pageTitle");
 const nameBar = document.getElementById("nameBar");
 const lockBtn = document.getElementById("lockBtn");
 const formBox = document.getElementById("formBox");
@@ -249,13 +165,51 @@ const settingsModal = document.getElementById("settingsModal");
 const settingsCloseBtn = document.getElementById("settingsCloseBtn");
 const tabThemesBtn = document.getElementById("tabThemesBtn");
 const tabThemesPanel = document.getElementById("tabThemesPanel");
-const themeChoiceChristmas = document.getElementById("themeChoiceChristmas");
-const themeChoiceSinterklaas = document.getElementById("themeChoiceSinterklaas");
+const themeKerstBtn = document.getElementById("themeKerstBtn");
+const themeSinterklaasBtn = document.getElementById("themeSinterklaasBtn");
+const themeKerstBadge = document.getElementById("themeKerstBadge");
+const themeSinterklaasBadge = document.getElementById("themeSinterklaasBadge");
 
 const lightbox = document.getElementById("lightbox");
 const lightboxImg = document.getElementById("lightboxImg");
 const lightboxCaption = document.getElementById("lightboxCaption");
 const lightboxClose = document.getElementById("lightboxClose");
+
+function applyTheme(themeName) {
+  activeTheme = themeName === "sinterklaas" ? "sinterklaas" : "kerst";
+  const isSint = activeTheme === "sinterklaas";
+
+  document.body.classList.toggle("theme-sinterklaas", isSint);
+  document.title = isSint ? "Familie Sinterklaas Verlanglijstje" : "Familie Kerst Verlanglijstje";
+  pageTitle.textContent = isSint ? "🎁 Familie Sinterklaas Verlanglijstje" : "🎄 Familie Verlanglijstje";
+
+  themeKerstBtn.classList.toggle("active", !isSint);
+  themeSinterklaasBtn.classList.toggle("active", isSint);
+  themeKerstBadge.style.display = isSint ? "none" : "inline-block";
+  themeSinterklaasBadge.style.display = isSint ? "inline-block" : "none";
+
+  const canEditTheme = Boolean(currentUser && activeEditor === "jorre" && !isUpdatingTheme);
+  themeKerstBtn.disabled = !canEditTheme;
+  themeSinterklaasBtn.disabled = !canEditTheme;
+}
+
+async function selectGlobalTheme(themeName) {
+  if (!currentUser || activeEditor !== "jorre" || isUpdatingTheme) return;
+  const chosenTheme = themeName === "sinterklaas" ? "sinterklaas" : "kerst";
+
+  isUpdatingTheme = true;
+  applyTheme(chosenTheme);
+
+  try {
+    await setDoc(globalSettingsDoc, { theme: chosenTheme }, { merge: true });
+  } catch (err) {
+    console.error("Thema opslaan mislukt:", err);
+    alert("Kon thema niet opslaan voor iedereen. Controleer je Firestore Security Rules voor settings/global.");
+  } finally {
+    isUpdatingTheme = false;
+    applyTheme(activeTheme);
+  }
+}
 
 function updateLoginSubmitState() {
   passSubmitBtn.disabled =
@@ -326,9 +280,9 @@ async function submitLoginModal() {
 }
 
 function openSettingsModal() {
-  updateThemeUI();
   tabThemesBtn.classList.add("active");
   tabThemesPanel.style.display = "block";
+  applyTheme(activeTheme);
   settingsModal.classList.add("open");
 }
 
@@ -340,8 +294,8 @@ tabThemesBtn.addEventListener("click", () => {
   tabThemesBtn.classList.add("active");
   tabThemesPanel.style.display = "block";
 });
-themeChoiceChristmas.addEventListener("click", () => setTheme("christmas"));
-themeChoiceSinterklaas.addEventListener("click", () => setTheme("sinterklaas"));
+themeKerstBtn.addEventListener("click", () => selectGlobalTheme("kerst"));
+themeSinterklaasBtn.addEventListener("click", () => selectGlobalTheme("sinterklaas"));
 settingsCloseBtn.addEventListener("click", closeSettingsModal);
 settingsModal.addEventListener("click", (e) => {
   if (e.target === settingsModal) closeSettingsModal();
@@ -372,6 +326,7 @@ function renderNameButtons() {
 
 function syncEditorUI() {
   renderNameButtons();
+  applyTheme(activeTheme);
 
   if (currentUser && activeEditor) {
     lockBtn.style.display = "inline-block";
@@ -732,10 +687,14 @@ async function syncLocalStorageToFirestore() {
   }
 }
 
-function startWishesListener() {
+function startListeners() {
   if (unsubscribeWishes) {
     unsubscribeWishes();
     unsubscribeWishes = null;
+  }
+  if (unsubscribeSettings) {
+    unsubscribeSettings();
+    unsubscribeSettings = null;
   }
 
   const wishesQuery = query(wishesCollection, orderBy("createdAt", "desc"));
@@ -751,6 +710,21 @@ function startWishesListener() {
       renderColumns();
     }
   );
+
+  unsubscribeSettings = onSnapshot(
+    globalSettingsDoc,
+    (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data() || {};
+        applyTheme(data.theme || "kerst");
+      } else {
+        applyTheme("kerst");
+      }
+    },
+    (err) => {
+      console.error("Instellingen-listener fout:", err);
+    }
+  );
 }
 
 onAuthStateChanged(auth, (user) => {
@@ -759,14 +733,19 @@ onAuthStateChanged(auth, (user) => {
   syncEditorUI();
 
   if (user) {
-    startWishesListener();
+    startListeners();
     syncLocalStorageToFirestore();
   } else {
     if (unsubscribeWishes) {
       unsubscribeWishes();
       unsubscribeWishes = null;
     }
+    if (unsubscribeSettings) {
+      unsubscribeSettings();
+      unsubscribeSettings = null;
+    }
     allWishes = [];
+    applyTheme("kerst");
     renderColumns();
   }
 });
