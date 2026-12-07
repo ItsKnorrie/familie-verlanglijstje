@@ -1,5 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
   getFirestore,
   collection,
   addDoc,
@@ -22,20 +28,23 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 const db = getFirestore(app);
 const wishesCollection = collection(db, "wishes");
 
 const GEZINSLEDEN = ["mama", "atse", "jorre", "fenne"];
-const SECRET_PASSES = {
-  mama: "mama123",
-  atse: "atse123",
-  jorre: "jorre123",
-  fenne: "fenne123"
+const MEMBER_EMAILS = {
+  mama: "mama@wishlist.local",
+  atse: "atse@wishlist.local",
+  jorre: "jorre@wishlist.local",
+  fenne: "fenne@wishlist.local"
 };
+const EMAIL_TO_MEMBER = Object.fromEntries(
+  Object.entries(MEMBER_EMAILS).map(([member, email]) => [email.toLowerCase(), member])
+);
 
 const LOCAL_STORAGE_KEY = "familie_verlanglijstje_items_v1";
 const MIGRATED_FLAG_KEY = "familie_verlanglijstje_migrated_v1";
-const SESSION_EDITOR_KEY = "familie_verlanglijstje_unlocked_editor";
 const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
 const SLEIGH_INTERVAL_MS = 60000;
 
@@ -109,16 +118,22 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-function getInitialEditor() {
-  const saved = (sessionStorage.getItem(SESSION_EDITOR_KEY) || "").toLowerCase().trim();
-  return GEZINSLEDEN.includes(saved) ? saved : null;
+function resolveMemberFromUser(user) {
+  if (!user || !user.email) return null;
+  const emailLower = user.email.toLowerCase().trim();
+  if (EMAIL_TO_MEMBER[emailLower]) return EMAIL_TO_MEMBER[emailLower];
+  const prefix = emailLower.split("@")[0];
+  return GEZINSLEDEN.includes(prefix) ? prefix : null;
 }
 
-let activeEditor = getInitialEditor();
-let pendingMemberForPass = null;
+let currentUser = null;
+let activeEditor = null;
+let pendingMemberForLogin = null;
+let isSigningIn = false;
 let selectedStars = 3;
 let uploadedImageDataUrl = "";
 let allWishes = [];
+let unsubscribeWishes = null;
 
 const nameBar = document.getElementById("nameBar");
 const lockBtn = document.getElementById("lockBtn");
@@ -133,50 +148,108 @@ const clearUploadBtn = document.getElementById("clearUploadBtn");
 const passModal = document.getElementById("passModal");
 const passTitle = document.getElementById("passTitle");
 const passDesc = document.getElementById("passDesc");
+const emailInput = document.getElementById("emailInput");
 const passInput = document.getElementById("passInput");
 const passError = document.getElementById("passError");
 const passCancelBtn = document.getElementById("passCancelBtn");
 const passSubmitBtn = document.getElementById("passSubmitBtn");
+
+const settingsModal = document.getElementById("settingsModal");
+const settingsCloseBtn = document.getElementById("settingsCloseBtn");
+const tabThemesBtn = document.getElementById("tabThemesBtn");
+const tabThemesPanel = document.getElementById("tabThemesPanel");
 
 const lightbox = document.getElementById("lightbox");
 const lightboxImg = document.getElementById("lightboxImg");
 const lightboxCaption = document.getElementById("lightboxCaption");
 const lightboxClose = document.getElementById("lightboxClose");
 
-function openPassModal(member) {
-  pendingMemberForPass = member;
-  passTitle.textContent = "Code voor " + member;
-  passDesc.textContent = "Vul de geheime code van " + member + " in om dit lijstje te bewerken.";
+function updateLoginSubmitState() {
+  passSubmitBtn.disabled =
+    isSigningIn ||
+    emailInput.value.trim().length === 0 ||
+    passInput.value.length === 0;
+}
+
+function openLoginModal(member) {
+  pendingMemberForLogin = member;
+  isSigningIn = false;
+  passTitle.textContent = "Inloggen als " + member;
+  passDesc.textContent = "Vul het wachtwoord in voor " + (MEMBER_EMAILS[member] || member) + ".";
+  emailInput.value = MEMBER_EMAILS[member] || "";
   passInput.value = "";
   passError.textContent = "";
+  updateLoginSubmitState();
   passModal.classList.add("open");
   setTimeout(() => passInput.focus(), 40);
 }
 
-function closePassModal() {
-  pendingMemberForPass = null;
+function closeLoginModal() {
+  pendingMemberForLogin = null;
+  isSigningIn = false;
   passInput.value = "";
   passError.textContent = "";
+  updateLoginSubmitState();
   passModal.classList.remove("open");
 }
 
-function submitPassModal() {
-  if (!pendingMemberForPass) return;
-  const expectedPass = String(SECRET_PASSES[pendingMemberForPass] || "");
-  const enteredPass = passInput.value;
-
-  if (enteredPass !== expectedPass) {
-    passError.textContent = "Onjuiste geheime code. Probeer het opnieuw.";
-    passInput.select();
-    return;
+function formatAuthError(err) {
+  const code = err && err.code ? err.code : "";
+  if (
+    code === "auth/invalid-credential" ||
+    code === "auth/wrong-password" ||
+    code === "auth/user-not-found" ||
+    code === "auth/invalid-email"
+  ) {
+    return "Onjuist e-mailadres of wachtwoord.";
   }
-
-  activeEditor = pendingMemberForPass;
-  sessionStorage.setItem(SESSION_EDITOR_KEY, activeEditor);
-  closePassModal();
-  syncEditorUI();
-  renderColumns();
+  if (code === "auth/too-many-requests") {
+    return "Te veel pogingen. Wacht even en probeer opnieuw.";
+  }
+  return "Inloggen mislukt. Controleer je verbinding of Firebase Authentication.";
 }
+
+async function submitLoginModal() {
+  if (isSigningIn) return;
+  const email = emailInput.value.trim();
+  const password = passInput.value;
+  if (!email || !password) return;
+
+  isSigningIn = true;
+  passError.textContent = "Bezig met inloggen...";
+  updateLoginSubmitState();
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+    closeLoginModal();
+  } catch (err) {
+    console.error("Login fout:", err);
+    passError.textContent = formatAuthError(err);
+    passInput.select();
+  } finally {
+    isSigningIn = false;
+    updateLoginSubmitState();
+  }
+}
+
+function openSettingsModal() {
+  tabThemesBtn.classList.add("active");
+  tabThemesPanel.style.display = "block";
+  settingsModal.classList.add("open");
+}
+
+function closeSettingsModal() {
+  settingsModal.classList.remove("open");
+}
+
+tabThemesBtn.addEventListener("click", () => {
+  tabThemesBtn.classList.add("active");
+  tabThemesPanel.style.display = "block";
+});
+settingsCloseBtn.addEventListener("click", closeSettingsModal);
+settingsModal.addEventListener("click", (e) => {
+  if (e.target === settingsModal) closeSettingsModal();
+});
 
 function renderNameButtons() {
   nameBar.innerHTML = GEZINSLEDEN.map((member) => {
@@ -196,7 +269,7 @@ function renderNameButtons() {
     btn.addEventListener("click", () => {
       const member = btn.dataset.member;
       if (activeEditor === member) return;
-      openPassModal(member);
+      openLoginModal(member);
     });
   });
 }
@@ -204,11 +277,15 @@ function renderNameButtons() {
 function syncEditorUI() {
   renderNameButtons();
 
-  if (activeEditor) {
+  if (currentUser && activeEditor) {
     lockBtn.style.display = "inline-block";
     formBox.style.display = "grid";
-    formInfo.textContent = "Je bewerkt nu het lijstje van " + activeEditor + ".";
+    formInfo.textContent = "Ingelogd als " + activeEditor + " (" + currentUser.email + ").";
     personInput.value = activeEditor;
+  } else if (currentUser) {
+    lockBtn.style.display = "inline-block";
+    formBox.style.display = "none";
+    personInput.value = "";
   } else {
     lockBtn.style.display = "none";
     formBox.style.display = "none";
@@ -216,21 +293,29 @@ function syncEditorUI() {
   }
 }
 
-lockBtn.addEventListener("click", () => {
-  activeEditor = null;
-  sessionStorage.removeItem(SESSION_EDITOR_KEY);
-  syncEditorUI();
-  renderColumns();
+lockBtn.addEventListener("click", async () => {
+  closeSettingsModal();
+  try {
+    await signOut(auth);
+  } catch (err) {
+    console.error("Uitloggen mislukt:", err);
+  }
 });
 
-passCancelBtn.addEventListener("click", closePassModal);
-passSubmitBtn.addEventListener("click", submitPassModal);
+passCancelBtn.addEventListener("click", closeLoginModal);
+passSubmitBtn.addEventListener("click", submitLoginModal);
+emailInput.addEventListener("input", updateLoginSubmitState);
+passInput.addEventListener("input", updateLoginSubmitState);
+emailInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") submitLoginModal();
+  if (e.key === "Escape") closeLoginModal();
+});
 passInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") submitPassModal();
-  if (e.key === "Escape") closePassModal();
+  if (e.key === "Enter") submitLoginModal();
+  if (e.key === "Escape") closeLoginModal();
 });
 passModal.addEventListener("click", (e) => {
-  if (e.target === passModal) closePassModal();
+  if (e.target === passModal) closeLoginModal();
 });
 
 function openLightbox(src, caption) {
@@ -253,8 +338,9 @@ lightbox.addEventListener("click", (e) => {
   if (e.target === lightbox) closeLightbox();
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && lightbox.classList.contains("open")) {
-    closeLightbox();
+  if (e.key === "Escape") {
+    if (lightbox.classList.contains("open")) closeLightbox();
+    if (settingsModal.classList.contains("open")) closeSettingsModal();
   }
 });
 
@@ -333,15 +419,29 @@ document.querySelectorAll("#starPicker span").forEach((star) => {
   });
 });
 
+function sortByStarsDesc(wishesList) {
+  return wishesList.slice().sort((a, b) => {
+    const starsA = Math.max(1, Math.min(5, Number(a.stars) || 3));
+    const starsB = Math.max(1, Math.min(5, Number(b.stars) || 3));
+    if (starsB !== starsA) return starsB - starsA;
+    return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+  });
+}
+
 function renderColumns() {
   const container = document.getElementById("columnsContainer");
 
   container.innerHTML = GEZINSLEDEN.map((member) => {
     const isMine = activeEditor === member;
-    const memberWishes = allWishes.filter((w) => (w.person || "").toLowerCase() === member);
+    const memberWishes = sortByStarsDesc(
+      allWishes.filter((w) => (w.person || "").toLowerCase() === member)
+    );
 
-    let bodyHtml = '<div class="empty-msg">Nog geen cadeaus op dit lijstje.</div>';
-    if (memberWishes.length > 0) {
+    let bodyHtml = !currentUser
+      ? '<div class="empty-msg">Log in via je naam om de lijstjes te bekijken.</div>'
+      : '<div class="empty-msg">Nog geen cadeaus op dit lijstje.</div>';
+
+    if (currentUser && memberWishes.length > 0) {
       const cards = memberWishes.map((w) => {
         const showClaimForViewer = !isMine;
         const claimedClass = showClaimForViewer && w.claimed ? " claimed-other" : "";
@@ -381,17 +481,25 @@ function renderColumns() {
 
     const mineClass = isMine ? " is-mine" : "";
     const mineBadge = isMine ? '<span class="mine-tag">Jouw lijst</span>' : "";
+    const jorreGearBtn = member === "jorre" && isMine
+      ? '<button type="button" class="gear-btn" id="jorreSettingsBtn" title="Instellingen" aria-label="Instellingen voor Jorre">⚙️</button>'
+      : "";
 
     return (
       '<section class="person-col' + mineClass + '">' +
         '<div class="col-header">' +
           '<h2 class="col-title">' + member + "</h2>" +
-          mineBadge +
+          '<div class="col-header-right">' + mineBadge + jorreGearBtn + "</div>" +
         "</div>" +
         bodyHtml +
       "</section>"
     );
   }).join("");
+
+  const jorreSettingsBtn = document.getElementById("jorreSettingsBtn");
+  if (jorreSettingsBtn) {
+    jorreSettingsBtn.addEventListener("click", openSettingsModal);
+  }
 
   container.querySelectorAll("img.wish-img").forEach((imgEl) => {
     imgEl.addEventListener("click", () => {
@@ -401,6 +509,7 @@ function renderColumns() {
 
   container.querySelectorAll(".claim-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
+      if (!currentUser) return;
       const id = btn.dataset.id;
       const currentlyClaimed = btn.dataset.claimed === "1";
       try {
@@ -409,14 +518,14 @@ function renderColumns() {
         });
       } catch (err) {
         console.error(err);
-        alert("Kon status niet aanpassen. Controleer je internetverbinding of Firestore-regels.");
+        alert("Kon status niet aanpassen. Controleer je Firestore-regels.");
       }
     });
   });
 
   container.querySelectorAll(".del-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      if (!activeEditor) return;
+      if (!currentUser || !activeEditor) return;
       const id = btn.dataset.id;
       try {
         await deleteDoc(doc(db, "wishes", id));
@@ -429,8 +538,8 @@ function renderColumns() {
 }
 
 document.getElementById("addBtn").addEventListener("click", async function () {
-  if (!activeEditor) {
-    return alert("Klik eerst op je naam en vul je geheime code in.");
+  if (!currentUser || !activeEditor) {
+    return alert("Log eerst in via je naam.");
   }
 
   const addBtn = this;
@@ -462,7 +571,7 @@ document.getElementById("addBtn").addEventListener("click", async function () {
     resetUploadedImage();
   } catch (err) {
     console.error(err);
-    alert("Opslaan mislukt! Controleer of Firestore in Firebase is aangemaakt in 'test mode'.");
+    alert("Opslaan mislukt! Controleer of je bent ingelogd en je Firestore Security Rules kloppen.");
   } finally {
     addBtn.disabled = false;
     addBtn.textContent = "+ Toevoegen aan mijn lijst";
@@ -470,6 +579,7 @@ document.getElementById("addBtn").addEventListener("click", async function () {
 });
 
 async function syncLocalStorageToFirestore() {
+  if (!currentUser) return;
   if (localStorage.getItem(MIGRATED_FLAG_KEY) === "1") return;
 
   let localWishes = [];
@@ -502,7 +612,7 @@ async function syncLocalStorageToFirestore() {
       const item = localWishes[i] || {};
       const person = String(item.person || "").toLowerCase().trim();
       const name = String(item.name || "").trim();
-      if (!GEZINSLEDEN.includes(person) || !name) continue;
+      if (person !== activeEditor || !name) continue;
 
       const key = person + "::" + name.toLowerCase();
       if (existingKeys.has(key)) continue;
@@ -526,20 +636,45 @@ async function syncLocalStorageToFirestore() {
   }
 }
 
-const wishesQuery = query(wishesCollection, orderBy("createdAt", "desc"));
-onSnapshot(
-  wishesQuery,
-  (snapshot) => {
-    allWishes = snapshot.docs.map((docSnap) => Object.assign({ id: docSnap.id }, docSnap.data()));
-    renderColumns();
-  },
-  (err) => {
-    console.error("Firestore fout:", err);
+function startWishesListener() {
+  if (unsubscribeWishes) {
+    unsubscribeWishes();
+    unsubscribeWishes = null;
+  }
+
+  const wishesQuery = query(wishesCollection, orderBy("createdAt", "desc"));
+  unsubscribeWishes = onSnapshot(
+    wishesQuery,
+    (snapshot) => {
+      allWishes = snapshot.docs.map((docSnap) => Object.assign({ id: docSnap.id }, docSnap.data()));
+      renderColumns();
+    },
+    (err) => {
+      console.error("Firestore fout:", err);
+      allWishes = [];
+      renderColumns();
+    }
+  );
+}
+
+onAuthStateChanged(auth, (user) => {
+  currentUser = user;
+  activeEditor = resolveMemberFromUser(user);
+  syncEditorUI();
+
+  if (user) {
+    startWishesListener();
+    syncLocalStorageToFirestore();
+  } else {
+    if (unsubscribeWishes) {
+      unsubscribeWishes();
+      unsubscribeWishes = null;
+    }
+    allWishes = [];
     renderColumns();
   }
-);
+});
 
 initHolidayDecor();
 syncEditorUI();
 renderColumns();
-syncLocalStorageToFirestore();
