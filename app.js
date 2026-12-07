@@ -11,6 +11,7 @@ import {
   addDoc,
   onSnapshot,
   doc,
+  getDoc,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -160,7 +161,10 @@ function resolveMemberFromUser(user) {
 let currentUser = null;
 let activeEditor = null;
 let activeTheme = "kerst";
-let isUpdatingTheme = false;
+let secretSantaEnabled = false;
+let mySecretSantaMatch = null;
+let isUpdatingSettings = false;
+let isDrawingSanta = false;
 let pendingMemberForLogin = null;
 let isSigningIn = false;
 let selectedStars = 3;
@@ -168,6 +172,7 @@ let uploadedImageDataUrl = "";
 let allWishes = [];
 let unsubscribeWishes = null;
 let unsubscribeSettings = null;
+let unsubscribeMySanta = null;
 
 const pageTitle = document.getElementById("pageTitle");
 const nameBar = document.getElementById("nameBar");
@@ -179,6 +184,12 @@ const imgInput = document.getElementById("imgInput");
 const imgFileInput = document.getElementById("imgFileInput");
 const uploadStatus = document.getElementById("uploadStatus");
 const clearUploadBtn = document.getElementById("clearUploadBtn");
+
+const santaBanner = document.getElementById("santaBanner");
+const santaStatusText = document.getElementById("santaStatusText");
+const santaMatchPill = document.getElementById("santaMatchPill");
+const santaMatchName = document.getElementById("santaMatchName");
+const claimSantaBtn = document.getElementById("claimSantaBtn");
 
 const passModal = document.getElementById("passModal");
 const passTitle = document.getElementById("passTitle");
@@ -192,11 +203,21 @@ const passSubmitBtn = document.getElementById("passSubmitBtn");
 const settingsModal = document.getElementById("settingsModal");
 const settingsCloseBtn = document.getElementById("settingsCloseBtn");
 const tabThemesBtn = document.getElementById("tabThemesBtn");
+const tabSantaBtn = document.getElementById("tabSantaBtn");
 const tabThemesPanel = document.getElementById("tabThemesPanel");
+const tabSantaPanel = document.getElementById("tabSantaPanel");
 const themeKerstBtn = document.getElementById("themeKerstBtn");
 const themeSinterklaasBtn = document.getElementById("themeSinterklaasBtn");
 const themeKerstBadge = document.getElementById("themeKerstBadge");
 const themeSinterklaasBadge = document.getElementById("themeSinterklaasBadge");
+const santaToggleBtn = document.getElementById("santaToggleBtn");
+const santaToggleHint = document.getElementById("santaToggleHint");
+
+const santaDrawModal = document.getElementById("santaDrawModal");
+const santaDrawDesc = document.getElementById("santaDrawDesc");
+const santaSlotName = document.getElementById("santaSlotName");
+const santaSlotSub = document.getElementById("santaSlotSub");
+const santaDrawCloseBtn = document.getElementById("santaDrawCloseBtn");
 
 const lightbox = document.getElementById("lightbox");
 const lightboxImg = document.getElementById("lightboxImg");
@@ -208,7 +229,7 @@ function applyTheme(themeName) {
   const isSint = activeTheme === "sinterklaas";
 
   document.body.classList.toggle("theme-sinterklaas", isSint);
-  document.title = isSint ? "Familie Sinterklaas Verlanglijstje" : "Familie Kerst Verlanglijstje";
+  document.title = isSint ? "Familie Sinterklaas Verlanglijstje" : "Familie Verlanglijstje";
   pageTitle.textContent = isSint ? "🎁 Familie Sinterklaas Verlanglijstje" : "🎄 Familie Verlanglijstje";
 
   themeKerstBtn.classList.toggle("active", !isSint);
@@ -216,26 +237,165 @@ function applyTheme(themeName) {
   themeKerstBadge.style.display = isSint ? "none" : "inline-block";
   themeSinterklaasBadge.style.display = isSint ? "inline-block" : "none";
 
-  const canEditTheme = Boolean(currentUser && activeEditor === "jorre" && !isUpdatingTheme);
-  themeKerstBtn.disabled = !canEditTheme;
-  themeSinterklaasBtn.disabled = !canEditTheme;
+  const canEdit = Boolean(currentUser && activeEditor === "jorre" && !isUpdatingSettings);
+  themeKerstBtn.disabled = !canEdit;
+  themeSinterklaasBtn.disabled = !canEdit;
+}
+
+function syncSecretSantaUI() {
+  const showBanner = Boolean(currentUser && activeEditor && secretSantaEnabled);
+  santaBanner.classList.toggle("open", showBanner);
+
+  const canToggle = Boolean(currentUser && activeEditor === "jorre" && !isUpdatingSettings);
+  santaToggleBtn.disabled = !canToggle;
+  santaToggleBtn.classList.toggle("on", secretSantaEnabled);
+  santaToggleBtn.textContent = secretSantaEnabled ? "Aan" : "Uit";
+  santaToggleHint.textContent = secretSantaEnabled
+    ? "Secret Santa is actief voor het hele gezin."
+    : "Momenteel uitgeschakeld.";
+
+  if (!showBanner) return;
+
+  if (mySecretSantaMatch) {
+    santaMatchPill.style.display = "inline-flex";
+    santaMatchName.textContent = mySecretSantaMatch;
+    santaStatusText.textContent = "Alleen jij ziet wie jij hebt getrokken. De rest blijft geheim.";
+    claimSantaBtn.textContent = "👀 Bekijk mijn match";
+    claimSantaBtn.disabled = isDrawingSanta;
+  } else {
+    santaMatchPill.style.display = "none";
+    santaStatusText.textContent = "Je hebt nog niet getrokken. Klik op de knop om een match te krijgen.";
+    claimSantaBtn.textContent = "🎁 Ontvang mijn Secret Santa";
+    claimSantaBtn.disabled = isDrawingSanta;
+  }
+}
+
+async function saveGlobalSettings(partialData) {
+  if (!currentUser || activeEditor !== "jorre" || isUpdatingSettings) return;
+  isUpdatingSettings = true;
+  applyTheme(activeTheme);
+  syncSecretSantaUI();
+
+  try {
+    await setDoc(globalSettingsDoc, partialData, { merge: true });
+  } catch (err) {
+    console.error("Instellingen opslaan mislukt:", err);
+    alert("Kon instelling niet opslaan voor iedereen. Controleer je Firestore Security Rules voor settings/global.");
+  } finally {
+    isUpdatingSettings = false;
+    applyTheme(activeTheme);
+    syncSecretSantaUI();
+  }
 }
 
 async function selectGlobalTheme(themeName) {
-  if (!currentUser || activeEditor !== "jorre" || isUpdatingTheme) return;
   const chosenTheme = themeName === "sinterklaas" ? "sinterklaas" : "kerst";
-
-  isUpdatingTheme = true;
   applyTheme(chosenTheme);
+  await saveGlobalSettings({ theme: chosenTheme });
+}
+
+async function toggleSecretSanta() {
+  const nextState = !secretSantaEnabled;
+  secretSantaEnabled = nextState;
+  syncSecretSantaUI();
+  await saveGlobalSettings({ secretSantaEnabled: nextState });
+}
+
+function setSettingsTab(tab) {
+  const isThemes = tab === "themes";
+  tabThemesBtn.classList.toggle("active", isThemes);
+  tabSantaBtn.classList.toggle("active", !isThemes);
+  tabThemesPanel.style.display = isThemes ? "block" : "none";
+  tabSantaPanel.style.display = isThemes ? "none" : "block";
+}
+
+function openSantaDrawModal(matchName, alreadyDrawn) {
+  santaDrawCloseBtn.disabled = true;
+  santaDrawDesc.textContent = alreadyDrawn
+    ? "Dit is jouw geheime Secret Santa match. Niemand anders kan dit zien."
+    : "We trekken willekeurig een gezinslid voor jou. Niemand anders kan dit zien.";
+
+  if (alreadyDrawn) {
+    santaSlotName.textContent = matchName;
+    santaSlotSub.textContent = "Jouw geheime match";
+    santaDrawCloseBtn.disabled = false;
+    santaDrawModal.classList.add("open");
+    return;
+  }
+
+  santaSlotName.textContent = "...";
+  santaSlotSub.textContent = "Namen schudden...";
+  santaDrawModal.classList.add("open");
+
+  const pool = GEZINSLEDEN.filter((m) => m !== activeEditor);
+  let ticks = 0;
+  const maxTicks = 22;
+
+  const interval = setInterval(() => {
+    const candidate = pool[ticks % pool.length] || pool[Math.floor(Math.random() * pool.length)];
+    santaSlotName.textContent = candidate;
+    santaSlotName.classList.remove("pulse");
+    void santaSlotName.offsetWidth;
+    santaSlotName.classList.add("pulse");
+    ticks++;
+
+    if (ticks >= maxTicks) {
+      clearInterval(interval);
+      santaSlotName.textContent = matchName;
+      santaSlotName.classList.remove("pulse");
+      void santaSlotName.offsetWidth;
+      santaSlotName.classList.add("pulse");
+      santaSlotSub.textContent = "Jouw geheime match is vastgelegd!";
+      santaDrawCloseBtn.disabled = false;
+    }
+  }, 85);
+}
+
+function closeSantaDrawModal() {
+  if (isDrawingSanta) return;
+  santaDrawModal.classList.remove("open");
+}
+
+async function handleClaimSecretSanta() {
+  if (!currentUser || !activeEditor || !secretSantaEnabled || isDrawingSanta) return;
+
+  if (mySecretSantaMatch) {
+    openSantaDrawModal(mySecretSantaMatch, true);
+    return;
+  }
+
+  isDrawingSanta = true;
+  syncSecretSantaUI();
 
   try {
-    await setDoc(globalSettingsDoc, { theme: chosenTheme }, { merge: true });
+    const mySantaRef = doc(db, "secretSanta", activeEditor);
+    const existingSnap = await getDoc(mySantaRef);
+    if (existingSnap.exists() && existingSnap.data() && existingSnap.data().target) {
+      const existingTarget = String(existingSnap.data().target).toLowerCase();
+      mySecretSantaMatch = existingTarget;
+      syncSecretSantaUI();
+      openSantaDrawModal(existingTarget, true);
+      return;
+    }
+
+    const candidates = GEZINSLEDEN.filter((member) => member !== activeEditor);
+    const chosenTarget = candidates[Math.floor(Math.random() * candidates.length)];
+
+    await setDoc(mySantaRef, {
+      giver: activeEditor,
+      target: chosenTarget,
+      createdAt: Date.now()
+    });
+
+    mySecretSantaMatch = chosenTarget;
+    syncSecretSantaUI();
+    openSantaDrawModal(chosenTarget, false);
   } catch (err) {
-    console.error("Thema opslaan mislukt:", err);
-    alert("Kon thema niet opslaan voor iedereen. Controleer je Firestore Security Rules voor settings/global.");
+    console.error("Secret Santa trekken mislukt:", err);
+    alert("Kon je Secret Santa niet trekken. Controleer of je bent ingelogd en je Firestore Security Rules voor secretSanta zijn gepubliceerd.");
   } finally {
-    isUpdatingTheme = false;
-    applyTheme(activeTheme);
+    isDrawingSanta = false;
+    syncSecretSantaUI();
   }
 }
 
@@ -308,9 +468,9 @@ async function submitLoginModal() {
 }
 
 function openSettingsModal() {
-  tabThemesBtn.classList.add("active");
-  tabThemesPanel.style.display = "block";
+  setSettingsTab("themes");
   applyTheme(activeTheme);
+  syncSecretSantaUI();
   settingsModal.classList.add("open");
 }
 
@@ -318,12 +478,16 @@ function closeSettingsModal() {
   settingsModal.classList.remove("open");
 }
 
-tabThemesBtn.addEventListener("click", () => {
-  tabThemesBtn.classList.add("active");
-  tabThemesPanel.style.display = "block";
-});
+tabThemesBtn.addEventListener("click", () => setSettingsTab("themes"));
+tabSantaBtn.addEventListener("click", () => setSettingsTab("santa"));
 themeKerstBtn.addEventListener("click", () => selectGlobalTheme("kerst"));
 themeSinterklaasBtn.addEventListener("click", () => selectGlobalTheme("sinterklaas"));
+santaToggleBtn.addEventListener("click", toggleSecretSanta);
+claimSantaBtn.addEventListener("click", handleClaimSecretSanta);
+santaDrawCloseBtn.addEventListener("click", closeSantaDrawModal);
+santaDrawModal.addEventListener("click", (e) => {
+  if (e.target === santaDrawModal) closeSantaDrawModal();
+});
 settingsCloseBtn.addEventListener("click", closeSettingsModal);
 settingsModal.addEventListener("click", (e) => {
   if (e.target === settingsModal) closeSettingsModal();
@@ -355,6 +519,7 @@ function renderNameButtons() {
 function syncEditorUI() {
   renderNameButtons();
   applyTheme(activeTheme);
+  syncSecretSantaUI();
 
   if (currentUser && activeEditor) {
     lockBtn.style.display = "inline-block";
@@ -374,6 +539,7 @@ function syncEditorUI() {
 
 lockBtn.addEventListener("click", async () => {
   closeSettingsModal();
+  closeSantaDrawModal();
   try {
     await signOut(auth);
   } catch (err) {
@@ -419,6 +585,7 @@ lightbox.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (lightbox.classList.contains("open")) closeLightbox();
+    if (santaDrawModal.classList.contains("open")) closeSantaDrawModal();
     if (settingsModal.classList.contains("open")) closeSettingsModal();
   }
 });
@@ -715,7 +882,7 @@ async function syncLocalStorageToFirestore() {
   }
 }
 
-function startListeners() {
+function stopListeners() {
   if (unsubscribeWishes) {
     unsubscribeWishes();
     unsubscribeWishes = null;
@@ -724,6 +891,14 @@ function startListeners() {
     unsubscribeSettings();
     unsubscribeSettings = null;
   }
+  if (unsubscribeMySanta) {
+    unsubscribeMySanta();
+    unsubscribeMySanta = null;
+  }
+}
+
+function startListeners() {
+  stopListeners();
 
   const wishesQuery = query(wishesCollection, orderBy("createdAt", "desc"));
   unsubscribeWishes = onSnapshot(
@@ -745,34 +920,50 @@ function startListeners() {
       if (docSnap.exists()) {
         const data = docSnap.data() || {};
         applyTheme(data.theme || "kerst");
+        secretSantaEnabled = Boolean(data.secretSantaEnabled);
       } else {
         applyTheme("kerst");
+        secretSantaEnabled = false;
       }
+      syncSecretSantaUI();
     },
     (err) => {
       console.error("Instellingen-listener fout:", err);
     }
   );
+
+  if (activeEditor) {
+    const mySantaDoc = doc(db, "secretSanta", activeEditor);
+    unsubscribeMySanta = onSnapshot(
+      mySantaDoc,
+      (docSnap) => {
+        if (docSnap.exists() && docSnap.data() && docSnap.data().target) {
+          mySecretSantaMatch = String(docSnap.data().target).toLowerCase();
+        } else {
+          mySecretSantaMatch = null;
+        }
+        syncSecretSantaUI();
+      },
+      (err) => {
+        console.error("Secret Santa-listener fout:", err);
+      }
+    );
+  }
 }
 
 onAuthStateChanged(auth, (user) => {
   currentUser = user;
   activeEditor = resolveMemberFromUser(user);
+  mySecretSantaMatch = null;
   syncEditorUI();
 
   if (user) {
     startListeners();
     syncLocalStorageToFirestore();
   } else {
-    if (unsubscribeWishes) {
-      unsubscribeWishes();
-      unsubscribeWishes = null;
-    }
-    if (unsubscribeSettings) {
-      unsubscribeSettings();
-      unsubscribeSettings = null;
-    }
+    stopListeners();
     allWishes = [];
+    secretSantaEnabled = false;
     applyTheme("kerst");
     renderColumns();
   }
