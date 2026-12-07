@@ -112,7 +112,7 @@
       }
     }
 
-    /* Falling snow background */
+    /* Falling snow background (Kerst) */
     .snow-container {
       position: fixed;
       inset: 0;
@@ -145,7 +145,41 @@
       }
     }
 
-    /* Flying Reindeer & Sleigh every 60 seconds */
+    /* Falling pepernoten (Sinterklaas) */
+    .pepernoten-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+      display: none;
+    }
+    body.theme-sinterklaas .pepernoten-container {
+      display: block;
+    }
+    .pepernoot {
+      position: absolute;
+      top: -18px;
+      border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%;
+      background: radial-gradient(circle at 30% 30%, #a86434, #683816);
+      box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.35), 0 2px 5px rgba(0, 0, 0, 0.25);
+      animation-name: pepernootFall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+    @keyframes pepernootFall {
+      0% {
+        transform: translateY(-18px) translateX(0px) rotate(0deg);
+      }
+      50% {
+        transform: translateY(52vh) translateX(14px) rotate(270deg);
+      }
+      100% {
+        transform: translateY(106vh) translateX(-14px) rotate(540deg);
+      }
+    }
+
+    /* Flying Reindeer & Sleigh (Kerst) */
     .sleigh-scene {
       position: fixed;
       top: 68px;
@@ -207,6 +241,45 @@
       }
       100% {
         opacity: 1;
+      }
+    }
+
+    /* Sailing Sinterklaas Boat */
+    .sint-boat-scene {
+      position: fixed;
+      bottom: 16px;
+      left: 0;
+      width: 250px;
+      height: 82px;
+      pointer-events: none;
+      z-index: 22;
+      display: none;
+    }
+    body.theme-sinterklaas .sint-boat-scene {
+      display: block;
+      animation: boatSail 18s linear infinite;
+    }
+    .sint-boat-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+      animation: boatRock 2.4s ease-in-out infinite;
+    }
+    @keyframes boatSail {
+      0% {
+        transform: translateX(-270px);
+      }
+      100% {
+        transform: translateX(calc(100vw + 70px));
+      }
+    }
+    @keyframes boatRock {
+      0%, 100% {
+        transform: rotate(-1.5deg) translateY(0px);
+      }
+      50% {
+        transform: rotate(1.5deg) translateY(-3px);
       }
     }
 
@@ -789,6 +862,11 @@
         height: 62px;
         top: 58px;
       }
+      .sint-boat-scene {
+        width: 195px;
+        height: 66px;
+        bottom: 12px;
+      }
       .decor-tree {
         width: 80px;
         height: 100px;
@@ -806,6 +884,7 @@
   <div class="lights-wire"></div>
   <div class="lights-bar" id="lightsBar"></div>
   <div class="snow-container" id="snowContainer"></div>
+  <div class="pepernoten-container" id="pepernotenContainer" aria-hidden="true"></div>
 
   <!-- Flying Reindeer & Sleigh -->
   <div class="sleigh-scene" id="sleighScene" aria-hidden="true">
@@ -842,6 +921,23 @@
         <circle cx="42" cy="6" r="1.5" fill="#111" />
         <circle class="rudolph-nose" cx="45.5" cy="8.5" r="3.2" fill="#ff2a2a" />
       </g>
+    </svg>
+  </div>
+
+  <!-- Sailing Sinterklaas Boat -->
+  <div class="sint-boat-scene" id="sintBoatScene" aria-hidden="true">
+    <svg class="sint-boat-svg" viewBox="0 0 260 82" xmlns="http://www.w3.org/2000/svg">
+      <path d="M22 50 L232 50 L206 68 L48 68 Z" fill="#5c3317" />
+      <path d="M32 50 L222 50 L216 55 L38 55 Z" fill="#d62828" />
+      <rect x="74" y="33" width="108" height="17" rx="3" fill="#b5171e" />
+      <rect x="86" y="38" width="12" height="8" rx="1.5" fill="#fcbf49" />
+      <rect x="104" y="38" width="12" height="8" rx="1.5" fill="#fcbf49" />
+      <rect x="144" y="38" width="12" height="8" rx="1.5" fill="#fcbf49" />
+      <rect x="162" y="38" width="12" height="8" rx="1.5" fill="#fcbf49" />
+      <line x1="126" y1="8" x2="126" y2="33" stroke="#f8f9fa" stroke-width="4" stroke-linecap="round" />
+      <polygon points="128,10 162,25 128,31" fill="#fff8f0" />
+      <line x1="126" y1="21" x2="152" y2="21" stroke="#d62828" stroke-width="2.2" />
+      <path d="M8 72 Q42 67 76 72 T144 72 T212 72 T252 72" fill="none" stroke="#4cc9f0" stroke-width="3" stroke-linecap="round" />
     </svg>
   </div>
 
@@ -918,7 +1014,7 @@
             <span class="theme-badge" id="themeKerstBadge">Actief</span>
           </button>
           <button type="button" class="theme-option-btn" id="themeSinterklaasBtn" data-theme="sinterklaas">
-            <span> Sinterklaas</span>
+            <span>🎁 Sinterklaas</span>
             <span class="theme-badge" id="themeSinterklaasBadge" style="display: none;">Actief</span>
           </button>
         </div>
