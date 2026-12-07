@@ -217,380 +217,54 @@
     .header-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
-    .status-pill {
-      background: rgba(255, 255, 255, 0.14);
-      padding: 8px 14px;
-      border-radius: 20px;
-      font-size: 0.9rem;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      backdrop-filter: blur(4px);
+    .name-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
+    .name-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-transform: capitalize;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .name-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+      transform: translateY(-1px);
+    }
+    .name-btn.active {
+      background: var(--gold);
+      color: #111;
+      border-color: var(--gold);
+    }
+    .lock-btn {
+      background: rgba(214, 40, 40, 0.45);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     .form-box {
       background: var(--card);
       padding: 18px;
       border-radius: 12px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
       margin-bottom: 24px;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    }
-    .form-info {
-      grid-column: 1 / -1;
-      font-size: 0.92rem;
-      color: var(--muted);
-    }
-    input, button.add-btn {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: none;
-      font-size: 0.95rem;
-    }
-    input {
-      background: rgba(255, 255, 255, 0.95);
-      color: #111;
-    }
-    input[readonly] {
-      background: rgba(255, 255, 255, 0.78);
-      font-weight: 600;
-    }
-    .star-picker {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(0, 0, 0, 0.25);
-      padding: 6px 12px;
-      border-radius: 8px;
-    }
-    .star-picker span {
-      font-size: 1.4rem;
-      cursor: pointer;
-      color: #777;
-    }
-    .star-picker span.active {
-      color: var(--gold);
-    }
-    button.add-btn {
-      background: var(--accent);
-      color: white;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button.add-btn:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
-    .columns {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(240px, 1fr));
-      gap: 18px;
-      align-items: start;
-    }
-    @media (max-width: 1150px) {
-      .columns {
-        grid-template-columns: repeat(2, minmax(240px, 1fr));
-      }
-    }
-    @media (max-width: 620px) {
-      .columns {
-        grid-template-columns: 1fr;
-      }
-    }
-    .person-col {
-      background: var(--col-bg);
-      border-radius: 14px;
-      padding: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      min-height: 260px;
-      backdrop-filter: blur(5px);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
-    }
-    .person-col.is-mine {
-      border: 2px solid var(--gold);
-    }
-    .col-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.18);
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-    }
-    .col-title {
-      margin: 0;
-      font-size: 1.2rem;
-      text-transform: capitalize;
-    }
-    .mine-tag {
-      background: var(--gold);
-      color: #111;
-      font-size: 0.72rem;
-      font-weight: bold;
-      padding: 3px 8px;
-      border-radius: 999px;
-    }
-    .empty-msg {
-      color: var(--muted);
-      font-size: 0.9rem;
-      text-align: center;
-      padding: 28px 10px;
-      border: 1px dashed rgba(255, 255, 255, 0.24);
-      border-radius: 10px;
-    }
-    .card-list {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .card {
-      background: var(--card);
-      border-radius: 12px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-    .card.claimed-other {
-      opacity: 0.6;
-    }
-    .card img {
-      width: 100%;
-      height: 165px;
-      object-fit: cover;
-      background: rgba(0, 0, 0, 0.25);
-    }
-    .card-body {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .stars {
-      color: var(--gold);
-      letter-spacing: 2px;
-      font-size: 1.1rem;
-    }
-    .card-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    a.shop-link {
-      color: var(--gold);
-      text-decoration: none;
-      font-weight: bold;
-      font-size: 0.9rem;
-    }
-    .btn-group {
-      display: flex;
-      gap: 6px;
-    }
-    .claim-btn, .del-btn {
-      background: rgba(255, 255, 255, 0.15);
-      color: var(--text);
-      border: none;
-      padding: 6px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.8rem;
-    }
-    .del-btn {
-      background: rgba(214, 40, 40, 0.45);
-    }
-
-    /* Bottom snow ground, tree (bottom-left), snowman (bottom-right) */
-    .snow-ground {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      height: 36px;
-      background: linear-gradient(180deg, #ffffff 0%, #dceaf7 100%);
-      border-top-left-radius: 50% 16px;
-      border-top-right-radius: 50% 16px;
-      box-shadow: 0 -4px 16px rgba(255, 255, 255, 0.25);
-      pointer-events: none;
-      z-index: 15;
-    }
-    .decor-tree {
-      position: fixed;
-      bottom: 22px;
-      left: 16px;
-      width: 115px;
-      height: 145px;
-      pointer-events: none;
-      z-index: 20;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
-      transform-origin: bottom center;
-      animation: gentleSway 4.5s ease-in-out infinite;
-    }
-    .decor-snowman {
-      position: fixed;
-      bottom: 22px;
-      right: 18px;
-      width: 105px;
-      height: 135px;
-      pointer-events: none;
-      z-index: 20;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
-      transform-origin: bottom center;
-      animation: snowmanBob 3.2s ease-in-out infinite;
-    }
-    @keyframes gentleSway {
-      0%, 100% {
-        transform: rotate(-1.5deg);
-      }
-      50% {
-        transform: rotate(1.5deg);
-      }
-    }
-    @keyframes snowmanBob {
-      0%, 100% {
-        transform: translateY(0px) rotate(0deg);
-      }
-      50% {
-        transform: translateY(-3px) rotate(1.2deg);
-      }
-    }
-    @media (max-width: 620px) {
-      .sleigh-scene {
-        width: 210px;
-        height: 62px;
-        top: 58px;
-      }
-      .decor-tree {
-        width: 80px;
-        height: 100px;
-        left: 6px;
-      }
-      .decor-snowman {
-        width: 75px;
-        height: 95px;
-        right: 6px;
-      }
-    }
-  </style>
-</head>
-<body>
-  <div class="lights-wire"></div>
-  <div class="lights-bar" id="lightsBar"></div>
-  <div class="snow-container" id="snowContainer"></div>
-
-  <!-- Flying Reindeer & Sleigh -->
-  <div class="sleigh-scene" id="sleighScene" aria-hidden="true">
-    <svg class="sleigh-svg" viewBox="0 0 300 85" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="12" cy="56" r="2.2" fill="#ffd166" />
-      <circle cx="26" cy="44" r="1.7" fill="#ffffff" />
-      <circle cx="40" cy="60" r="2.5" fill="#ffd166" />
-      <circle cx="56" cy="48" r="1.6" fill="#4cc9f0" />
-
-      <line x1="145" y1="52" x2="212" y2="41" stroke="#ffd166" stroke-width="1.5" stroke-dasharray="3 2" />
-      <line x1="212" y1="41" x2="262" y2="33" stroke="#ffd166" stroke-width="1.5" stroke-dasharray="3 2" />
-
-      <path d="M74 62 Q104 65 138 56 Q148 53 152 44 L145 44 Q141 51 131 53 L84 53 Q77 45 73 46 L78 55 Z" fill="#d62828" />
-      <path d="M82 53 L135 53 L131 44 L88 44 Z" fill="#a4161a" />
-      <rect x="92" y="36" width="12" height="9" rx="1.5" fill="#fcbf49" />
-      <rect x="108" y="34" width="13" height="11" rx="1.5" fill="#06d6a0" />
-      <path d="M68 65 L146 65 Q155 65 158 58" fill="none" stroke="#ffd166" stroke-width="2.5" stroke-linecap="round" />
-
-      <g transform="translate(182, 34)">
-        <ellipse cx="22" cy="14" rx="13" ry="7" fill="#8d5524" />
-        <path d="M32 10 L40 4 L43 7 L36 14 Z" fill="#8d5524" />
-        <line x1="14" y1="20" x2="11" y2="30" stroke="#6f4119" stroke-width="2.4" stroke-linecap="round" />
-        <line x1="28" y1="20" x2="33" y2="29" stroke="#6f4119" stroke-width="2.4" stroke-linecap="round" />
-        <path d="M38 4 L37 -4 M37 -1 L33 -4 M37 0 L41 -3" stroke="#fcbf49" stroke-width="1.8" stroke-linecap="round" fill="none" />
-        <circle cx="41" cy="5" r="1.4" fill="#111" />
-      </g>
-
-      <g transform="translate(234, 24)">
-        <ellipse cx="22" cy="15" rx="14" ry="7.5" fill="#a0612a" />
-        <path d="M33 11 L42 5 L45 8 L37 15 Z" fill="#a0612a" />
-        <line x1="14" y1="21" x2="10" y2="32" stroke="#7c481d" stroke-width="2.5" stroke-linecap="round" />
-        <line x1="30" y1="21" x2="36" y2="31" stroke="#7c481d" stroke-width="2.5" stroke-linecap="round" />
-        <path d="M40 5 L39 -4 M39 -1 L35 -4 M39 0 L43 -3" stroke="#fcbf49" stroke-width="1.8" stroke-linecap="round" fill="none" />
-        <circle cx="42" cy="6" r="1.5" fill="#111" />
-        <circle class="rudolph-nose" cx="45.5" cy="8.5" r="3.2" fill="#ff2a2a" />
-      </g>
-    </svg>
-  </div>
-
-  <div class="container">
-    <header>
-      <h1 id="pageTitle">🎄 Familie Kerst Verlanglijstje</h1>
-      <div class="header-right">
-        <span class="status-pill" id="editorStatus">Alleen bekijken</span>
-      </div>
-    </header>
-
-    <div class="form-box" id="formBox" style="display: none;">
-      <div class="form-info" id="formInfo"></div>
-      <input type="text" id="personInput" placeholder="Naam" readonly />
-      <input type="text" id="itemInput" placeholder="Naam van het cadeau" required />
-      <input type="url" id="imgInput" placeholder="Afbeeldingslink (rechtermuisklik -> Afbeeldingsadres kopiëren)" />
-      <input type="url" id="linkInput" placeholder="Winkellink (Bol.com, Coolblue, Amazon...)" />
-      <div class="star-picker" id="starPicker">
-        <small>Hoe graag:</small>
-        <span data-val="1" class="active">★</span>
-        <span data-val="2" class="active">★</span>
-        <span data-val="3" class="active">★</span>
-        <span data-val="4">★</span>
-        <span data-val="5">★</span>
-      </div>
-      <button class="add-btn" id="addBtn">+ Toevoegen aan mijn lijst</button>
-    </div>
-
-    <div class="columns" id="columnsContainer"></div>
-  </div>
-
-  <!-- Christmas Tree Bottom-Left -->
-  <svg class="decor-tree" viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
-    <rect x="50" y="122" width="20" height="24" rx="3" fill="#5c3a21" />
-    <polygon points="60,12 18,62 102,62" fill="#1b5e20" />
-    <polygon points="60,36 12,92 108,92" fill="#237028" />
-    <polygon points="60,62 6,125 114,125" fill="#2e7d32" />
-    <polygon points="60,2 63,10 72,10 65,15 67,23 60,18 53,23 55,15 48,10 57,10" fill="#ffd166" />
-    <circle cx="48" cy="48" r="4.5" fill="#ff4d4d" />
-    <circle cx="72" cy="52" r="4.5" fill="#ffd166" />
-    <circle cx="38" cy="78" r="5" fill="#4cc9f0" />
-    <circle cx="62" cy="74" r="5" fill="#ff4d4d" />
-    <circle cx="82" cy="82" r="5" fill="#ffd166" />
-    <circle cx="30" cy="110" r="5.5" fill="#ffd166" />
-    <circle cx="54" cy="106" r="5.5" fill="#4cc9f0" />
-    <circle cx="78" cy="112" r="5.5" fill="#ff4d4d" />
-    <circle cx="94" cy="116" r="4.5" fill="#ffd166" />
-  </svg>
-
-  <!-- Snowman Bottom-Right -->
-  <svg class="decor-snowman" viewBox="0 0 110 140" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="55" cy="104" r="30" fill="#ffffff" stroke="#d8e6f3" stroke-width="2" />
-    <circle cx="55" cy="64" r="22" fill="#ffffff" stroke="#d8e6f3" stroke-width="2" />
-    <circle cx="55" cy="34" r="15" fill="#ffffff" stroke="#d8e6f3" stroke-width="2" />
-    <line x1="34" y1="62" x2="10" y2="46" stroke="#5c3a21" stroke-width="3" stroke-linecap="round" />
-    <line x1="76" y1="62" x2="100" y2="46" stroke="#5c3a21" stroke-width="3" stroke-linecap="round" />
-    <rect x="37" y="18" width="36" height="4" rx="2" fill="#222222" />
-    <rect x="43" y="4" width="24" height="15" rx="2" fill="#222222" />
-    <rect x="43" y="14" width="24" height="3" fill="#d62828" />
-    <circle cx="50" cy="31" r="2" fill="#222222" />
-    <circle cx="60" cy="31" r="2" fill="#222222" />
-    <polygon points="55,34 68,37 55,39" fill="#ff7b00" />
-    <rect x="41" y="46" width="28" height="6" rx="3" fill="#d62828" />
-    <rect x="61" y="50" width="7" height="18" rx="2" fill="#d62828" />
-    <circle cx="55" cy="62" r="2.5" fill="#222222" />
-    <circle cx="55" cy="72" r="2.5" fill="#222222" />
-    <circle cx="55" cy="96" r="2.8" fill="#222222" />
-    <circle cx="55" cy="108" r="2.8" fill="#222222" />
-  </svg>
-
-  <div class="snow-ground"></div>
-
-  <script type="module" src="app.js"></script>
-</body>
-</html>
+      box-shadow: 0 8px
