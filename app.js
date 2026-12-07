@@ -26,8 +26,16 @@ const db = getFirestore(app);
 const wishesCollection = collection(db, "wishes");
 
 const GEZINSLEDEN = ["mama", "atse", "jorre", "fenne"];
+const SECRET_PASSES = {
+  mama: "mama123",
+  atse: "atse123",
+  jorre: "jorre123",
+  fenne: "fenne123"
+};
+
 const LOCAL_STORAGE_KEY = "familie_verlanglijstje_items_v1";
 const MIGRATED_FLAG_KEY = "familie_verlanglijstje_migrated_v1";
+const SESSION_EDITOR_KEY = "familie_verlanglijstje_unlocked_editor";
 const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
 const SLEIGH_INTERVAL_MS = 60000;
 
@@ -89,7 +97,7 @@ function initHolidayDecor() {
 function normalizeUrl(rawUrl) {
   const cleaned = (rawUrl || "").trim().replace(/^["']+|["']+$/g, "");
   if (!cleaned) return "";
-  if (/^https?:\/\//i.test(cleaned)) {
+  if (/^(https?:\/\/|data:image\/)/i.test(cleaned)) {
     return cleaned;
   }
   return "https://" + cleaned;
@@ -101,43 +109,225 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-function detectEditorFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  const fromQuery = (params.get("persoon") || "").toLowerCase().trim();
-  const fromHash = window.location.hash.replace(/^#/, "").toLowerCase().trim();
-  const pathParts = window.location.pathname.split("/").filter(Boolean);
-  const fromPath = (pathParts[pathParts.length - 1] || "").toLowerCase().trim();
-
-  for (const candidate of [fromQuery, fromHash, fromPath]) {
-    if (GEZINSLEDEN.includes(candidate)) {
-      return candidate;
-    }
-  }
-  return null;
+function getInitialEditor() {
+  const saved = (sessionStorage.getItem(SESSION_EDITOR_KEY) || "").toLowerCase().trim();
+  return GEZINSLEDEN.includes(saved) ? saved : null;
 }
 
-const activeEditor = detectEditorFromUrl();
+let activeEditor = getInitialEditor();
+let pendingMemberForPass = null;
 let selectedStars = 3;
+let uploadedImageDataUrl = "";
 let allWishes = [];
 
-const statusEl = document.getElementById("editorStatus");
+const nameBar = document.getElementById("nameBar");
+const lockBtn = document.getElementById("lockBtn");
 const formBox = document.getElementById("formBox");
 const formInfo = document.getElementById("formInfo");
 const personInput = document.getElementById("personInput");
+const imgInput = document.getElementById("imgInput");
+const imgFileInput = document.getElementById("imgFileInput");
+const uploadStatus = document.getElementById("uploadStatus");
+const clearUploadBtn = document.getElementById("clearUploadBtn");
 
-if (activeEditor) {
-  statusEl.textContent = "Bewerken als: " + activeEditor;
-  formBox.style.display = "grid";
-  formInfo.textContent = "Je bewerkt nu het lijstje van " + activeEditor + ".";
-  personInput.value = activeEditor;
-} else {
-  statusEl.textContent = "Alleen bekijken (gebruik ?persoon=naam in de link om te bewerken)";
+const passModal = document.getElementById("passModal");
+const passTitle = document.getElementById("passTitle");
+const passDesc = document.getElementById("passDesc");
+const passInput = document.getElementById("passInput");
+const passError = document.getElementById("passError");
+const passCancelBtn = document.getElementById("passCancelBtn");
+const passSubmitBtn = document.getElementById("passSubmitBtn");
+
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightboxImg");
+const lightboxCaption = document.getElementById("lightboxCaption");
+const lightboxClose = document.getElementById("lightboxClose");
+
+function openPassModal(member) {
+  pendingMemberForPass = member;
+  passTitle.textContent = "Code voor " + member;
+  passDesc.textContent = "Vul de geheime code van " + member + " in om dit lijstje te bewerken.";
+  passInput.value = "";
+  passError.textContent = "";
+  passModal.classList.add("open");
+  setTimeout(() => passInput.focus(), 40);
 }
 
-document.querySelectorAll("#starPicker span").forEach(function (star) {
-  star.addEventListener("click", function () {
+function closePassModal() {
+  pendingMemberForPass = null;
+  passInput.value = "";
+  passError.textContent = "";
+  passModal.classList.remove("open");
+}
+
+function submitPassModal() {
+  if (!pendingMemberForPass) return;
+  const expectedPass = String(SECRET_PASSES[pendingMemberForPass] || "");
+  const enteredPass = passInput.value;
+
+  if (enteredPass !== expectedPass) {
+    passError.textContent = "Onjuiste geheime code. Probeer het opnieuw.";
+    passInput.select();
+    return;
+  }
+
+  activeEditor = pendingMemberForPass;
+  sessionStorage.setItem(SESSION_EDITOR_KEY, activeEditor);
+  closePassModal();
+  syncEditorUI();
+  renderColumns();
+}
+
+function renderNameButtons() {
+  nameBar.innerHTML = GEZINSLEDEN.map((member) => {
+    const isActive = activeEditor === member;
+    return (
+      '<button type="button" class="name-btn' +
+      (isActive ? " active" : "") +
+      '" data-member="' +
+      member +
+      '">' +
+      member +
+      "</button>"
+    );
+  }).join("");
+
+  nameBar.querySelectorAll(".name-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const member = btn.dataset.member;
+      if (activeEditor === member) return;
+      openPassModal(member);
+    });
+  });
+}
+
+function syncEditorUI() {
+  renderNameButtons();
+
+  if (activeEditor) {
+    lockBtn.style.display = "inline-block";
+    formBox.style.display = "grid";
+    formInfo.textContent = "Je bewerkt nu het lijstje van " + activeEditor + ".";
+    personInput.value = activeEditor;
+  } else {
+    lockBtn.style.display = "none";
+    formBox.style.display = "none";
+    personInput.value = "";
+  }
+}
+
+lockBtn.addEventListener("click", () => {
+  activeEditor = null;
+  sessionStorage.removeItem(SESSION_EDITOR_KEY);
+  syncEditorUI();
+  renderColumns();
+});
+
+passCancelBtn.addEventListener("click", closePassModal);
+passSubmitBtn.addEventListener("click", submitPassModal);
+passInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") submitPassModal();
+  if (e.key === "Escape") closePassModal();
+});
+passModal.addEventListener("click", (e) => {
+  if (e.target === passModal) closePassModal();
+});
+
+function openLightbox(src, caption) {
+  lightboxImg.src = src;
+  lightboxImg.alt = caption || "Cadeau";
+  lightboxCaption.textContent = caption || "";
+  lightbox.classList.add("open");
+}
+
+function closeLightbox() {
+  lightbox.classList.remove("open");
+  lightboxImg.src = "";
+}
+
+lightboxClose.addEventListener("click", (e) => {
+  e.stopPropagation();
+  closeLightbox();
+});
+lightbox.addEventListener("click", (e) => {
+  if (e.target === lightbox) closeLightbox();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && lightbox.classList.contains("open")) {
+    closeLightbox();
+  }
+});
+
+// Resize uploaded image to keep Firestore document size small & fast
+function compressImageFile(file, maxWidth = 800, quality = 0.75) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve(dataUrl);
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function resetUploadedImage() {
+  uploadedImageDataUrl = "";
+  imgFileInput.value = "";
+  imgInput.disabled = false;
+  uploadStatus.textContent = "Geen bestand gekozen";
+  clearUploadBtn.style.display = "none";
+}
+
+imgFileInput.addEventListener("change", async () => {
+  const file = imgFileInput.files && imgFileInput.files[0];
+  if (!file) return;
+
+  uploadStatus.textContent = "Foto verwerken...";
+  try {
+    const compressed = await compressImageFile(file);
+    if (compressed.length > 750000) {
+      resetUploadedImage();
+      alert("Deze foto is te groot na verkleinen. Kies een kleinere afbeelding.");
+      return;
+    }
+    uploadedImageDataUrl = compressed;
+    imgInput.value = "";
+    imgInput.disabled = true;
+    uploadStatus.textContent = "Foto klaar: " + file.name;
+    clearUploadBtn.style.display = "inline-block";
+  } catch (err) {
+    console.error(err);
+    resetUploadedImage();
+    alert("Kon deze afbeelding niet laden.");
+  }
+});
+
+clearUploadBtn.addEventListener("click", resetUploadedImage);
+
+document.querySelectorAll("#starPicker span").forEach((star) => {
+  star.addEventListener("click", () => {
     selectedStars = Number(star.dataset.val);
-    document.querySelectorAll("#starPicker span").forEach(function (s) {
+    document.querySelectorAll("#starPicker span").forEach((s) => {
       s.classList.toggle("active", Number(s.dataset.val) <= selectedStars);
     });
   });
@@ -146,15 +336,13 @@ document.querySelectorAll("#starPicker span").forEach(function (star) {
 function renderColumns() {
   const container = document.getElementById("columnsContainer");
 
-  container.innerHTML = GEZINSLEDEN.map(function (member) {
+  container.innerHTML = GEZINSLEDEN.map((member) => {
     const isMine = activeEditor === member;
-    const memberWishes = allWishes.filter(function (w) {
-      return (w.person || "").toLowerCase() === member;
-    });
+    const memberWishes = allWishes.filter((w) => (w.person || "").toLowerCase() === member);
 
     let bodyHtml = '<div class="empty-msg">Nog geen cadeaus op dit lijstje.</div>';
     if (memberWishes.length > 0) {
-      const cards = memberWishes.map(function (w) {
+      const cards = memberWishes.map((w) => {
         const showClaimForViewer = !isMine;
         const claimedClass = showClaimForViewer && w.claimed ? " claimed-other" : "";
         const starsCount = Math.max(1, Math.min(5, Number(w.stars) || 3));
@@ -175,7 +363,7 @@ function renderColumns() {
 
         return (
           '<div class="card' + claimedClass + '">' +
-            '<img src="' + safeImgUrl + '" alt="' + safeName + '" />' +
+            '<img class="wish-img" src="' + safeImgUrl + '" alt="' + safeName + '" data-caption="' + safeName + '" />' +
             '<div class="card-body">' +
               "<strong>" + safeName + "</strong>" +
               '<div class="stars">' + starText + "</div>" +
@@ -205,8 +393,14 @@ function renderColumns() {
     );
   }).join("");
 
-  container.querySelectorAll(".claim-btn").forEach(function (btn) {
-    btn.addEventListener("click", async function () {
+  container.querySelectorAll("img.wish-img").forEach((imgEl) => {
+    imgEl.addEventListener("click", () => {
+      openLightbox(imgEl.src, imgEl.dataset.caption);
+    });
+  });
+
+  container.querySelectorAll(".claim-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
       const id = btn.dataset.id;
       const currentlyClaimed = btn.dataset.claimed === "1";
       try {
@@ -220,8 +414,8 @@ function renderColumns() {
     });
   });
 
-  container.querySelectorAll(".del-btn").forEach(function (btn) {
-    btn.addEventListener("click", async function () {
+  container.querySelectorAll(".del-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
       if (!activeEditor) return;
       const id = btn.dataset.id;
       try {
@@ -236,12 +430,12 @@ function renderColumns() {
 
 document.getElementById("addBtn").addEventListener("click", async function () {
   if (!activeEditor) {
-    return alert("Je kunt enkel toevoegen via jouw persoonlijke link.");
+    return alert("Klik eerst op je naam en vul je geheime code in.");
   }
 
   const addBtn = this;
   const name = document.getElementById("itemInput").value.trim();
-  const image = normalizeUrl(document.getElementById("imgInput").value);
+  const image = uploadedImageDataUrl || normalizeUrl(imgInput.value);
   const link = normalizeUrl(document.getElementById("linkInput").value);
 
   if (!name) {
@@ -263,8 +457,9 @@ document.getElementById("addBtn").addEventListener("click", async function () {
     });
 
     document.getElementById("itemInput").value = "";
-    document.getElementById("imgInput").value = "";
+    imgInput.value = "";
     document.getElementById("linkInput").value = "";
+    resetUploadedImage();
   } catch (err) {
     console.error(err);
     alert("Opslaan mislukt! Controleer of Firestore in Firebase is aangemaakt in 'test mode'.");
@@ -297,7 +492,7 @@ async function syncLocalStorageToFirestore() {
   try {
     const existingSnap = await getDocs(wishesCollection);
     const existingKeys = new Set(
-      existingSnap.docs.map(function (d) {
+      existingSnap.docs.map((d) => {
         const data = d.data() || {};
         return String(data.person || "").toLowerCase() + "::" + String(data.name || "").trim().toLowerCase();
       })
@@ -331,22 +526,20 @@ async function syncLocalStorageToFirestore() {
   }
 }
 
-// Live luisteren naar alle wijzigingen in Firestore
 const wishesQuery = query(wishesCollection, orderBy("createdAt", "desc"));
 onSnapshot(
   wishesQuery,
-  function (snapshot) {
-    allWishes = snapshot.docs.map(function (docSnap) {
-      return Object.assign({ id: docSnap.id }, docSnap.data());
-    });
+  (snapshot) => {
+    allWishes = snapshot.docs.map((docSnap) => Object.assign({ id: docSnap.id }, docSnap.data()));
     renderColumns();
   },
-  function (err) {
+  (err) => {
     console.error("Firestore fout:", err);
     renderColumns();
   }
 );
 
 initHolidayDecor();
+syncEditorUI();
 renderColumns();
 syncLocalStorageToFirestore();
