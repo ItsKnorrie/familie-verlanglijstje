@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Familie Verlanglijstje</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎁</text></svg>">
   <style>
     :root {
       --bg: #143628;
@@ -739,6 +740,20 @@
       opacity: 0.6;
       cursor: wait;
     }
+    .btn-danger {
+      background: rgba(214, 40, 40, 0.78);
+      color: #fff;
+      border: 1px solid rgba(255, 138, 138, 0.35);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-danger:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
     .settings-tabs {
       display: flex;
       gap: 8px;
@@ -796,6 +811,17 @@
       border-radius: 999px;
     }
     .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+    .reset-box {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1168,6 +1194,13 @@
           </div>
           <button type="button" class="toggle-btn" id="santaToggleBtn">Uit</button>
         </div>
+        <div class="reset-box">
+          <div>
+            <strong>Loting resetten</strong>
+            <div class="santa-slot-sub" id="santaResetHint">Wist alle getrokken matches zodat iedereen opnieuw kan trekken.</div>
+          </div>
+          <button type="button" class="btn-danger" id="resetSantaBtn">Reset</button>
+        </div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="settingsCloseBtn">Sluiten</button>
@@ -1244,6 +1277,6 @@
 
   <div class="snow-ground"></div>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>
