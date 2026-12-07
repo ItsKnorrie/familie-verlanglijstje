@@ -15,6 +15,16 @@
       --text: #f8f9fa;
       --muted: #cde0d8;
     }
+    body.theme-sinterklaas {
+      --bg: #4a0e17;
+      --bg-top: #26050a;
+      --card: #681622;
+      --col-bg: rgba(15, 2, 5, 0.34);
+      --accent: #c1121f;
+      --gold: #ffd166;
+      --text: #fff8f0;
+      --muted: #f5d6c6;
+    }
     * {
       box-sizing: border-box;
       font-family: 'Segoe UI', system-ui, sans-serif;
@@ -27,9 +37,24 @@
       padding: 46px 20px 150px;
       position: relative;
       overflow-x: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
     }
 
-    /* Twinkling lights across the top */
+    /* Christmas decor */
+    .christmas-only {
+      display: block;
+    }
+    .sinterklaas-only {
+      display: none;
+    }
+    body.theme-sinterklaas .christmas-only {
+      display: none;
+    }
+    body.theme-sinterklaas .sinterklaas-only {
+      display: block;
+    }
+
+    /* Twinkling lights across the top (Christmas) */
     .lights-wire {
       position: fixed;
       top: -10px;
@@ -52,6 +77,10 @@
       pointer-events: none;
       z-index: 30;
       overflow: hidden;
+    }
+    body.theme-sinterklaas .lights-wire,
+    body.theme-sinterklaas .lights-bar {
+      display: none;
     }
     .bulb {
       width: 11px;
@@ -101,13 +130,20 @@
       }
     }
 
-    /* Falling snow background */
-    .snow-container {
+    /* Falling snow (Christmas) & falling pepernoten (Sinterklaas) */
+    .snow-container,
+    .pepernoten-container {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 1;
       overflow: hidden;
+    }
+    body.theme-sinterklaas .snow-container {
+      display: none;
+    }
+    body:not(.theme-sinterklaas) .pepernoten-container {
+      display: none;
     }
     .snowflake {
       position: absolute;
@@ -130,8 +166,29 @@
         transform: translateY(105vh) translateX(-12px);
       }
     }
+    .pepernoot {
+      position: absolute;
+      top: -24px;
+      border-radius: 46% 54% 48% 52% / 55% 45% 55% 45%;
+      background: radial-gradient(circle at 35% 30%, #9c5a2b 0%, #6e3b17 75%, #4d270d 100%);
+      box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.35), 0 3px 6px rgba(0, 0, 0, 0.3);
+      animation-name: pepernootFall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+    @keyframes pepernootFall {
+      0% {
+        transform: translateY(-20px) translateX(0px) rotate(0deg);
+      }
+      50% {
+        transform: translateY(50vh) translateX(18px) rotate(180deg);
+      }
+      100% {
+        transform: translateY(108vh) translateX(-14px) rotate(360deg);
+      }
+    }
 
-    /* Flying Reindeer & Sleigh every 60 seconds */
+    /* Flying Reindeer & Sleigh (Christmas) */
     .sleigh-scene {
       position: fixed;
       top: 68px;
@@ -142,6 +199,9 @@
       z-index: 25;
       opacity: 0;
       transform: translateX(-340px) translateY(0px);
+    }
+    body.theme-sinterklaas .sleigh-scene {
+      display: none;
     }
     .sleigh-scene.fly-now {
       animation: sleighFlyby 9s ease-in-out forwards;
@@ -190,6 +250,57 @@
       }
       100% {
         opacity: 1;
+      }
+    }
+
+    /* Stoomboot sailing across top area (Sinterklaas) */
+    .steamboat-scene {
+      position: fixed;
+      top: 66px;
+      left: 0;
+      width: 240px;
+      height: 86px;
+      pointer-events: none;
+      z-index: 25;
+      opacity: 0;
+      transform: translateX(-280px);
+      display: none;
+    }
+    body.theme-sinterklaas .steamboat-scene {
+      display: block;
+    }
+    body.theme-sinterklaas .steamboat-scene.sail-now {
+      animation: boatSail 14s linear forwards;
+    }
+    .steamboat-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+      animation: boatRock 2.4s ease-in-out infinite;
+    }
+    @keyframes boatSail {
+      0% {
+        opacity: 0;
+        transform: translateX(-280px);
+      }
+      8% {
+        opacity: 1;
+      }
+      92% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translateX(calc(100vw + 60px));
+      }
+    }
+    @keyframes boatRock {
+      0%, 100% {
+        transform: rotate(-2deg) translateY(0px);
+      }
+      50% {
+        transform: rotate(2deg) translateY(-3px);
       }
     }
 
@@ -603,18 +714,36 @@
       color: #111;
       border-color: var(--gold);
     }
-    .theme-option {
+    .theme-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .theme-choice {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      width: 100%;
       background: rgba(0, 0, 0, 0.25);
-      border: 1px solid var(--gold);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       padding: 12px 14px;
       border-radius: 10px;
+      font-size: 0.95rem;
       font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .theme-choice:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .theme-choice.selected {
+      border-color: var(--gold);
+      background: rgba(252, 191, 73, 0.14);
     }
     .theme-badge {
-      background: rgba(252, 191, 73, 0.2);
+      background: rgba(252, 191, 73, 0.22);
       color: var(--gold);
       font-size: 0.78rem;
       padding: 3px 9px;
@@ -658,6 +787,9 @@
       cursor: pointer;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
     }
+    body.theme-sinterklaas .lightbox-close {
+      background: rgba(104, 22, 34, 0.95);
+    }
     .lightbox-close:active {
       transform: scale(0.96);
     }
@@ -685,7 +817,7 @@
       text-align: center;
     }
 
-    /* Bottom snow ground, tree (bottom-left), snowman (bottom-right) */
+    /* Bottom ground & characters */
     .snow-ground {
       position: fixed;
       bottom: 0;
@@ -698,6 +830,10 @@
       box-shadow: 0 -4px 16px rgba(255, 255, 255, 0.25);
       pointer-events: none;
       z-index: 15;
+    }
+    body.theme-sinterklaas .snow-ground {
+      background: linear-gradient(180deg, #9d2227 0%, #680f14 100%);
+      box-shadow: 0 -4px 16px rgba(255, 209, 102, 0.2);
     }
     .decor-tree {
       position: fixed;
@@ -723,6 +859,30 @@
       transform-origin: bottom center;
       animation: snowmanBob 3.2s ease-in-out infinite;
     }
+    .decor-sinterklaas {
+      position: fixed;
+      bottom: 22px;
+      left: 16px;
+      width: 112px;
+      height: 146px;
+      pointer-events: none;
+      z-index: 20;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+      transform-origin: bottom center;
+      animation: gentleSway 4.2s ease-in-out infinite;
+    }
+    .decor-piet {
+      position: fixed;
+      bottom: 22px;
+      right: 18px;
+      width: 104px;
+      height: 136px;
+      pointer-events: none;
+      z-index: 20;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+      transform-origin: bottom center;
+      animation: snowmanBob 3s ease-in-out infinite;
+    }
     @keyframes gentleSway {
       0%, 100% {
         transform: rotate(-1.5deg);
@@ -740,19 +900,22 @@
       }
     }
     @media (max-width: 620px) {
-      .sleigh-scene {
+      .sleigh-scene,
+      .steamboat-scene {
         width: 210px;
-        height: 62px;
+        height: 64px;
         top: 58px;
       }
-      .decor-tree {
-        width: 80px;
-        height: 100px;
+      .decor-tree,
+      .decor-sinterklaas {
+        width: 82px;
+        height: 106px;
         left: 6px;
       }
-      .decor-snowman {
-        width: 75px;
-        height: 95px;
+      .decor-snowman,
+      .decor-piet {
+        width: 78px;
+        height: 100px;
         right: 6px;
       }
     }
@@ -762,8 +925,9 @@
   <div class="lights-wire"></div>
   <div class="lights-bar" id="lightsBar"></div>
   <div class="snow-container" id="snowContainer"></div>
+  <div class="pepernoten-container" id="pepernotenContainer"></div>
 
-  <!-- Flying Reindeer & Sleigh -->
+  <!-- Flying Reindeer & Sleigh (Christmas) -->
   <div class="sleigh-scene" id="sleighScene" aria-hidden="true">
     <svg class="sleigh-svg" viewBox="0 0 300 85" xmlns="http://www.w3.org/2000/svg">
       <circle cx="12" cy="56" r="2.2" fill="#ffd166" />
@@ -798,6 +962,26 @@
         <circle cx="42" cy="6" r="1.5" fill="#111" />
         <circle class="rudolph-nose" cx="45.5" cy="8.5" r="3.2" fill="#ff2a2a" />
       </g>
+    </svg>
+  </div>
+
+  <!-- Stoomboot (Sinterklaas) -->
+  <div class="steamboat-scene" id="steamboatScene" aria-hidden="true">
+    <svg class="steamboat-svg" viewBox="0 0 260 90" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="118" cy="14" r="6" fill="rgba(255,255,255,0.45)" />
+      <circle cx="104" cy="9" r="8" fill="rgba(255,255,255,0.32)" />
+      <circle cx="88" cy="5" r="10" fill="rgba(255,255,255,0.2)" />
+      <rect x="116" y="20" width="12" height="22" rx="2" fill="#2b2d42" />
+      <rect x="116" y="34" width="12" height="5" fill="#d62828" />
+      <rect x="78" y="42" width="96" height="14" rx="4" fill="#fff8f0" />
+      <rect x="86" y="46" width="8" height="6" rx="1" fill="#ffd166" />
+      <rect x="102" y="46" width="8" height="6" rx="1" fill="#ffd166" />
+      <rect x="118" y="46" width="8" height="6" rx="1" fill="#ffd166" />
+      <rect x="134" y="46" width="8" height="6" rx="1" fill="#ffd166" />
+      <rect x="150" y="46" width="8" height="6" rx="1" fill="#ffd166" />
+      <path d="M46 56 L212 56 L194 74 L66 74 Z" fill="#8d1620" />
+      <path d="M54 62 L204 62" stroke="#ffd166" stroke-width="2.5" />
+      <path d="M25 78 Q55 74 85 78 T145 78 T205 78 T245 78" fill="none" stroke="#64dfdf" stroke-width="3" stroke-linecap="round" />
     </svg>
   </div>
 
@@ -867,10 +1051,16 @@
         <button type="button" class="tab-btn active" id="tabThemesBtn">Thema's</button>
       </div>
       <div id="tabThemesPanel">
-        <p>Actief thema voor het verlanglijstje:</p>
-        <div class="theme-option">
-          <span>🎄 Kerst</span>
-          <span class="theme-badge">Actief</span>
+        <p>Kies het thema voor het verlanglijstje:</p>
+        <div class="theme-list">
+          <button type="button" class="theme-choice" id="themeChoiceChristmas" data-theme="christmas">
+            <span>🎄 Kerst</span>
+            <span class="theme-badge" id="badgeChristmas">Kies</span>
+          </button>
+          <button type="button" class="theme-choice" id="themeChoiceSinterklaas" data-theme="sinterklaas">
+            <span> Sinterklaas</span>
+            <span class="theme-badge" id="badgeSinterklaas">Kies</span>
+          </button>
         </div>
       </div>
       <div class="modal-actions">
@@ -893,7 +1083,7 @@
   </div>
 
   <!-- Christmas Tree Bottom-Left -->
-  <svg class="decor-tree" viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
+  <svg class="decor-tree christmas-only" viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
     <rect x="50" y="122" width="20" height="24" rx="3" fill="#5c3a21" />
     <polygon points="60,12 18,62 102,62" fill="#1b5e20" />
     <polygon points="60,36 12,92 108,92" fill="#237028" />
@@ -911,7 +1101,7 @@
   </svg>
 
   <!-- Snowman Bottom-Right -->
-  <svg class="decor-snowman" viewBox="0 0 110 140" xmlns="http://www.w3.org/2000/svg">
+  <svg class="decor-snowman christmas-only" viewBox="0 0 110 140" xmlns="http://www.w3.org/2000/svg">
     <circle cx="55" cy="104" r="30" fill="#ffffff" stroke="#d8e6f3" stroke-width="2" />
     <circle cx="55" cy="64" r="22" fill="#ffffff" stroke="#d8e6f3" stroke-width="2" />
     <circle cx="55" cy="34" r="15" fill="#ffffff" stroke="#d8e6f3" stroke-width="2" />
@@ -929,6 +1119,39 @@
     <circle cx="55" cy="72" r="2.5" fill="#222222" />
     <circle cx="55" cy="96" r="2.8" fill="#222222" />
     <circle cx="55" cy="108" r="2.8" fill="#222222" />
+  </svg>
+
+  <!-- Sinterklaas Bottom-Left -->
+  <svg class="decor-sinterklaas sinterklaas-only" viewBox="0 0 120 154" xmlns="http://www.w3.org/2000/svg">
+    <line x1="94" y1="24" x2="94" y2="146" stroke="#ffd166" stroke-width="4" stroke-linecap="round" />
+    <path d="M94 24 Q104 14 96 8 Q89 4 86 12 Q83 18 90 22" fill="none" stroke="#ffd166" stroke-width="3.5" stroke-linecap="round" />
+    <path d="M26 146 L34 78 L72 78 L80 146 Z" fill="#b8141e" />
+    <rect x="48" y="78" width="10" height="68" fill="#ffd166" />
+    <path d="M34 86 Q53 96 72 86" fill="none" stroke="#ffd166" stroke-width="3" />
+    <circle cx="53" cy="62" r="15" fill="#f5c6a5" />
+    <path d="M38 64 Q36 92 53 96 Q70 92 68 64 Q58 72 53 70 Q48 72 38 64 Z" fill="#ffffff" />
+    <circle cx="48" cy="60" r="2" fill="#222" />
+    <circle cx="58" cy="60" r="2" fill="#222" />
+    <path d="M38 48 L53 12 L68 48 Z" fill="#c1121f" />
+    <line x1="44" y1="30" x2="62" y2="30" stroke="#ffd166" stroke-width="3" />
+    <line x1="53" y1="18" x2="53" y2="44" stroke="#ffd166" stroke-width="3" />
+    <path d="M36 48 Q53 54 70 48" fill="none" stroke="#ffd166" stroke-width="3" />
+  </svg>
+
+  <!-- Piet Bottom-Right -->
+  <svg class="decor-piet sinterklaas-only" viewBox="0 0 112 142" xmlns="http://www.w3.org/2000/svg">
+    <path d="M24 136 L30 76 L68 76 L74 136 Z" fill="#1d4ed8" />
+    <path d="M30 76 L49 94 L68 76 Z" fill="#ffffff" />
+    <circle cx="49" cy="60" r="14" fill="#3b2314" />
+    <circle cx="44" cy="58" r="2" fill="#fff" />
+    <circle cx="54" cy="58" r="2" fill="#fff" />
+    <path d="M44 65 Q49 69 54 65" fill="none" stroke="#ff758f" stroke-width="2" stroke-linecap="round" />
+    <path d="M33 48 Q45 20 68 32 Q58 44 65 48 Z" fill="#1d4ed8" />
+    <path d="M62 31 L74 22 L70 35 L80 34 L67 40 Z" fill="#ffd166" />
+    <rect x="33" y="46" width="32" height="6" rx="3" fill="#ffd166" />
+    <rect x="68" y="96" width="24" height="22" rx="3" fill="#c1121f" />
+    <line x1="80" y1="96" x2="80" y2="118" stroke="#ffd166" stroke-width="3" />
+    <line x1="68" y1="107" x2="92" y2="107" stroke="#ffd166" stroke-width="3" />
   </svg>
 
   <div class="snow-ground"></div>
