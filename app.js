@@ -60,6 +60,33 @@ function triggerSleighFlyby() {
   sleigh.classList.add("fly-now");
 }
 
+function initPepernoten() {
+  const container = document.getElementById("pepernotenContainer");
+  if (!container) return;
+
+  let html = "";
+  for (let i = 0; i < 40; i++) {
+    const left = ((i * 23) % 100) + ((i % 5) * 0.5);
+    const size = 10 + (i % 6);
+    const duration = 5.5 + (i % 7) * 0.9;
+    const delay = -(i % 11) * 0.95;
+
+    html +=
+      '<span class="pepernoot" style="left:' +
+      left.toFixed(2) +
+      "%;width:" +
+      size +
+      "px;height:" +
+      Math.round(size * 0.88) +
+      "px;animation-duration:" +
+      duration.toFixed(2) +
+      "s;animation-delay:" +
+      delay.toFixed(2) +
+      's;"></span>';
+  }
+  container.innerHTML = html;
+}
+
 function initHolidayDecor() {
   const lightsBar = document.getElementById("lightsBar");
   if (lightsBar) {
@@ -102,6 +129,7 @@ function initHolidayDecor() {
     snowContainer.innerHTML = flakesHtml;
   }
 
+  initPepernoten();
   triggerSleighFlyby();
   setInterval(triggerSleighFlyby, SLEIGH_INTERVAL_MS);
 }
@@ -180,7 +208,7 @@ function applyTheme(themeName) {
   const isSint = activeTheme === "sinterklaas";
 
   document.body.classList.toggle("theme-sinterklaas", isSint);
-  document.title = isSint ? "Familie Sinterklaas Verlanglijstje" : "Familie Kerst Verlanglijstje";
+  document.title = isSint ? "Familie Sinterklaas Verlanglijstje" : "Familie Verlanglijstje";
   pageTitle.textContent = isSint ? "🎁 Familie Sinterklaas Verlanglijstje" : "🎄 Familie Verlanglijstje";
 
   themeKerstBtn.classList.toggle("active", !isSint);
@@ -201,7 +229,7 @@ async function selectGlobalTheme(themeName) {
   applyTheme(chosenTheme);
 
   try {
-    await setDoc(globalSettingsDoc, { theme: chosenTheme }, { merge: true });
+    await setDoc(globalSettingsDoc, { theme: chosenTheme });
   } catch (err) {
     console.error("Thema opslaan mislukt:", err);
     alert("Kon thema niet opslaan voor iedereen. Controleer je Firestore Security Rules voor settings/global.");
