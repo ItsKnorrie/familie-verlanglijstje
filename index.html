@@ -348,6 +348,73 @@
       cursor: pointer;
     }
 
+    /* Secret Santa Banner */
+    .santa-banner {
+      background: var(--card);
+      border: 1px solid rgba(252, 191, 73, 0.45);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+    }
+    .santa-banner.open {
+      display: flex;
+    }
+    .santa-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .santa-copy strong {
+      font-size: 1.02rem;
+    }
+    .santa-copy span {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .santa-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .santa-btn {
+      background: var(--gold);
+      color: #111;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .santa-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .santa-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    .santa-match-pill {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .santa-match-pill span {
+      text-transform: capitalize;
+      color: #ffffff;
+    }
+
     .form-box {
       background: var(--card);
       padding: 18px;
@@ -592,7 +659,7 @@
       background: rgba(214, 40, 40, 0.45);
     }
 
-    /* Login modal, Settings modal & Image Lightbox */
+    /* Modals & Secret Santa Roulette */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -607,24 +674,24 @@
     .modal-backdrop.open {
       display: flex;
     }
-    .pass-modal, .settings-modal {
+    .pass-modal, .settings-modal, .santa-modal {
       background: var(--card);
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 14px;
       padding: 22px;
       width: 100%;
-      max-width: 390px;
+      max-width: 410px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
     }
-    .pass-modal h2, .settings-modal h2 {
+    .pass-modal h2, .settings-modal h2, .santa-modal h2 {
       margin: 0;
       font-size: 1.25rem;
       text-transform: capitalize;
     }
-    .pass-modal p, .settings-modal p {
+    .pass-modal p, .settings-modal p, .santa-modal p {
       margin: 0;
       font-size: 0.9rem;
       color: var(--muted);
@@ -727,6 +794,58 @@
       font-size: 0.78rem;
       padding: 3px 9px;
       border-radius: 999px;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+    .toggle-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toggle-btn.on {
+      background: #2a9d8f;
+      color: #ffffff;
+      border-color: #2a9d8f;
+    }
+    .santa-stage {
+      background: rgba(0, 0, 0, 0.32);
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 24px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .santa-slot-name {
+      font-size: 2rem;
+      font-weight: 800;
+      text-transform: capitalize;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+      transition: transform 0.14s ease;
+    }
+    .santa-slot-name.pulse {
+      transform: scale(1.1);
+    }
+    .santa-slot-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
     }
 
     .lightbox-backdrop {
@@ -928,26 +1047,21 @@
   <!-- Sinterklaas Boot (Sinterklaas) -->
   <div class="sint-boat-scene" id="sintBoatScene" aria-hidden="true">
     <svg class="sint-boat-svg" viewBox="0 0 260 85" xmlns="http://www.w3.org/2000/svg">
-      <!-- Romp -->
       <path d="M24 54 L232 54 L208 72 L52 72 Z" fill="#5c3317" stroke="#3b1f0c" stroke-width="2" />
       <path d="M36 54 L220 54" stroke="#f4a261" stroke-width="3" />
-      <!-- Hut -->
       <rect x="74" y="35" width="106" height="19" rx="3" fill="#c1121f" />
       <rect x="86" y="40" width="12" height="8" rx="1.5" fill="#ffd166" />
       <rect x="108" y="40" width="12" height="8" rx="1.5" fill="#ffd166" />
       <rect x="130" y="40" width="12" height="8" rx="1.5" fill="#ffd166" />
       <rect x="152" y="40" width="12" height="8" rx="1.5" fill="#ffd166" />
-      <!-- Mast en Nederlandse vlag -->
       <line x1="122" y1="8" x2="122" y2="35" stroke="#fff8f0" stroke-width="3" />
       <rect x="124" y="10" width="26" height="5" fill="#ae2012" />
       <rect x="124" y="15" width="26" height="5" fill="#ffffff" />
       <rect x="124" y="20" width="26" height="5" fill="#005f73" />
-      <!-- Sinterklaas met mijter -->
       <circle cx="192" cy="44" r="6" fill="#ffd6ba" />
       <path d="M187 40 L192 26 L197 40 Z" fill="#c1121f" />
       <line x1="189" y1="34" x2="195" y2="34" stroke="#fcbf49" stroke-width="2" />
       <path d="M187 46 Q192 53 197 46 Z" fill="#ffffff" />
-      <!-- Golfjes -->
       <path d="M8 75 Q45 70 82 75 T156 75 T230 75" fill="none" stroke="#90e0ef" stroke-width="2.5" stroke-linecap="round" />
     </svg>
   </div>
@@ -960,6 +1074,20 @@
         <button class="lock-btn" id="lockBtn" style="display: none;">Uitloggen</button>
       </div>
     </header>
+
+    <!-- Secret Santa Bar -->
+    <section class="santa-banner" id="santaBanner" aria-label="Secret Santa">
+      <div class="santa-copy">
+        <strong>🎅 Secret Santa</strong>
+        <span id="santaStatusText">Alleen jij ziet wie jij hebt getrokken.</span>
+      </div>
+      <div class="santa-actions">
+        <div class="santa-match-pill" id="santaMatchPill" style="display: none;">
+          Jouw match: <span id="santaMatchName"></span>
+        </div>
+        <button type="button" class="santa-btn" id="claimSantaBtn">🎁 Ontvang mijn Secret Santa</button>
+      </div>
+    </section>
 
     <div class="form-box" id="formBox" style="display: none;">
       <div class="form-info" id="formInfo"></div>
@@ -1016,6 +1144,7 @@
       <h2>⚙️ Instellingen</h2>
       <div class="settings-tabs">
         <button type="button" class="tab-btn active" id="tabThemesBtn">Thema's</button>
+        <button type="button" class="tab-btn" id="tabSantaBtn">Secret Santa</button>
       </div>
       <div id="tabThemesPanel">
         <p>Kies een thema (geldt voor iedereen):</p>
@@ -1030,8 +1159,33 @@
           </button>
         </div>
       </div>
+      <div id="tabSantaPanel" style="display: none;">
+        <p>Zet Secret Santa aan of uit voor het hele gezin. Niemand kan elkaars match bekijken.</p>
+        <div class="toggle-row">
+          <div>
+            <strong>Secret Santa status</strong>
+            <div class="santa-slot-sub" id="santaToggleHint">Momenteel uitgeschakeld</div>
+          </div>
+          <button type="button" class="toggle-btn" id="santaToggleBtn">Uit</button>
+        </div>
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="settingsCloseBtn">Sluiten</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secret Santa Draw Animation Modal -->
+  <div class="modal-backdrop" id="santaDrawModal" role="dialog" aria-modal="true" aria-label="Secret Santa trekking">
+    <div class="santa-modal">
+      <h2>🎅 Jouw Secret Santa</h2>
+      <p id="santaDrawDesc">We verdelen de namen willekeurig. Niemand anders kan zien wie jij krijgt.</p>
+      <div class="santa-stage">
+        <div class="santa-slot-name" id="santaSlotName">...</div>
+        <div class="santa-slot-sub" id="santaSlotSub">Bezig met trekken...</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="santaDrawCloseBtn" disabled>Sluiten</button>
       </div>
     </div>
   </div>
