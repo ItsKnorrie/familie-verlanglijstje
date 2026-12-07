@@ -61,30 +61,30 @@ function triggerSleighFlyby() {
 }
 
 function initPepernoten() {
-  const container = document.getElementById("pepernotenContainer");
-  if (!container) return;
+  const pepernotenContainer = document.getElementById("pepernotenContainer");
+  if (!pepernotenContainer) return;
 
   let html = "";
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 45; i++) {
     const left = ((i * 23) % 100) + ((i % 5) * 0.5);
-    const size = 10 + (i % 6);
-    const duration = 5.5 + (i % 7) * 0.9;
-    const delay = -(i % 11) * 0.95;
+    const size = 10 + (i % 6) * 1.5;
+    const duration = 5.5 + (i % 6) * 1.1;
+    const delay = -(i % 9) * 0.9;
 
     html +=
       '<span class="pepernoot" style="left:' +
       left.toFixed(2) +
       "%;width:" +
-      size +
+      size.toFixed(1) +
       "px;height:" +
-      Math.round(size * 0.88) +
+      (size * 0.88).toFixed(1) +
       "px;animation-duration:" +
-      duration.toFixed(2) +
+      duration.toFixed(1) +
       "s;animation-delay:" +
-      delay.toFixed(2) +
+      delay.toFixed(1) +
       's;"></span>';
   }
-  container.innerHTML = html;
+  pepernotenContainer.innerHTML = html;
 }
 
 function initHolidayDecor() {
@@ -208,7 +208,7 @@ function applyTheme(themeName) {
   const isSint = activeTheme === "sinterklaas";
 
   document.body.classList.toggle("theme-sinterklaas", isSint);
-  document.title = isSint ? "Familie Sinterklaas Verlanglijstje" : "Familie Verlanglijstje";
+  document.title = isSint ? "Familie Sinterklaas Verlanglijstje" : "Familie Kerst Verlanglijstje";
   pageTitle.textContent = isSint ? "🎁 Familie Sinterklaas Verlanglijstje" : "🎄 Familie Verlanglijstje";
 
   themeKerstBtn.classList.toggle("active", !isSint);
@@ -229,7 +229,7 @@ async function selectGlobalTheme(themeName) {
   applyTheme(chosenTheme);
 
   try {
-    await setDoc(globalSettingsDoc, { theme: chosenTheme });
+    await setDoc(globalSettingsDoc, { theme: chosenTheme }, { merge: true });
   } catch (err) {
     console.error("Thema opslaan mislukt:", err);
     alert("Kon thema niet opslaan voor iedereen. Controleer je Firestore Security Rules voor settings/global.");
