@@ -164,6 +164,7 @@ let activeTheme = "kerst";
 let secretSantaEnabled = false;
 let mySecretSantaMatch = null;
 let isUpdatingSettings = false;
+let isResettingSanta = false;
 let isDrawingSanta = false;
 let pendingMemberForLogin = null;
 let isSigningIn = false;
@@ -212,6 +213,8 @@ const themeKerstBadge = document.getElementById("themeKerstBadge");
 const themeSinterklaasBadge = document.getElementById("themeSinterklaasBadge");
 const santaToggleBtn = document.getElementById("santaToggleBtn");
 const santaToggleHint = document.getElementById("santaToggleHint");
+const resetSantaBtn = document.getElementById("resetSantaBtn");
+const santaResetHint = document.getElementById("santaResetHint");
 
 const santaDrawModal = document.getElementById("santaDrawModal");
 const santaDrawDesc = document.getElementById("santaDrawDesc");
@@ -246,13 +249,18 @@ function syncSecretSantaUI() {
   const showBanner = Boolean(currentUser && activeEditor && secretSantaEnabled);
   santaBanner.classList.toggle("open", showBanner);
 
-  const canToggle = Boolean(currentUser && activeEditor === "jorre" && !isUpdatingSettings);
+  const isJorre = Boolean(currentUser && activeEditor === "jorre");
+  const canToggle = isJorre && !isUpdatingSettings && !isResettingSanta;
   santaToggleBtn.disabled = !canToggle;
   santaToggleBtn.classList.toggle("on", secretSantaEnabled);
   santaToggleBtn.textContent = secretSantaEnabled ? "Aan" : "Uit";
   santaToggleHint.textContent = secretSantaEnabled
     ? "Secret Santa is actief voor het hele gezin."
     : "Momenteel uitgeschakeld.";
+
+  resetSantaBtn.disabled = !isJorre || isResettingSanta || isUpdatingSettings;
+  resetSantaBtn.textContent = isResettingSanta ? "Bezig..." : "Reset";
+  santaResetHint.textContent = "Wist alle getrokken matches zodat iedereen opnieuw kan trekken.";
 
   if (!showBanner) return;
 
@@ -299,6 +307,32 @@ async function toggleSecretSanta() {
   secretSantaEnabled = nextState;
   syncSecretSantaUI();
   await saveGlobalSettings({ secretSantaEnabled: nextState });
+}
+
+async function resetSecretSantaMatches() {
+  if (!currentUser || activeEditor !== "jorre" || isResettingSanta) return;
+  const confirmed = confirm(
+    "Weet je zeker dat je alle Secret Santa-matches wilt resetten? Iedereen moet daarna opnieuw trekken."
+  );
+  if (!confirmed) return;
+
+  isResettingSanta = true;
+  syncSecretSantaUI();
+
+  try {
+    for (const member of GEZINSLEDEN) {
+      await deleteDoc(doc(db, "secretSanta", member));
+    }
+    mySecretSantaMatch = null;
+    syncSecretSantaUI();
+    santaResetHint.textContent = "Alle Secret Santa-matches zijn gereset.";
+  } catch (err) {
+    console.error("Secret Santa resetten mislukt:", err);
+    alert("Resetten mislukt. Controleer of delete op secretSanta/{memberId} voor jorre is gepubliceerd in Firestore Rules.");
+  } finally {
+    isResettingSanta = false;
+    syncSecretSantaUI();
+  }
 }
 
 function setSettingsTab(tab) {
@@ -483,6 +517,7 @@ tabSantaBtn.addEventListener("click", () => setSettingsTab("santa"));
 themeKerstBtn.addEventListener("click", () => selectGlobalTheme("kerst"));
 themeSinterklaasBtn.addEventListener("click", () => selectGlobalTheme("sinterklaas"));
 santaToggleBtn.addEventListener("click", toggleSecretSanta);
+resetSantaBtn.addEventListener("click", resetSecretSantaMatches);
 claimSantaBtn.addEventListener("click", handleClaimSecretSanta);
 santaDrawCloseBtn.addEventListener("click", closeSantaDrawModal);
 santaDrawModal.addEventListener("click", (e) => {
