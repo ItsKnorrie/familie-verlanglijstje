@@ -27,13 +27,13 @@
       --muted: #f5d6c6;
     }
     body.theme-algemeen {
-      --bg: #1e293b;
-      --bg-top: #0f172a;
-      --card: #29384f;
+      --bg: #1f2937;
+      --bg-top: #111827;
+      --card: #2b384c;
       --col-bg: rgba(0, 0, 0, 0.26);
-      --accent: #6366f1;
+      --accent: #3b82f6;
       --gold: #fbbf24;
-      --text: #f8fafc;
+      --text: #f9fafb;
       --muted: #cbd5e1;
     }
     * {
@@ -51,7 +51,7 @@
       transition: background 0.3s ease, color 0.3s ease;
     }
 
-    /* Twinkling lights (Kerst en Algemeen) */
+    /* Twinkling lights (alleen bij kerst) */
     .lights-wire {
       position: fixed;
       top: -10px;
@@ -75,8 +75,8 @@
       z-index: 30;
       overflow: hidden;
     }
-    body:not(.theme-kerst):not(.theme-algemeen) .lights-wire,
-    body:not(.theme-kerst):not(.theme-algemeen) .lights-bar {
+    body:not(.theme-kerst) .lights-wire,
+    body:not(.theme-kerst) .lights-bar {
       display: none;
     }
     .bulb {
@@ -192,37 +192,6 @@
       }
       100% {
         transform: translateY(105vh) translateX(-14px) rotate(540deg);
-      }
-    }
-
-    /* Zwevende sterretjes & vonkjes (Algemeen) */
-    .sparkles-container {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 2;
-      overflow: hidden;
-      display: none;
-    }
-    body.theme-algemeen .sparkles-container {
-      display: block;
-    }
-    .sparkle-item {
-      position: absolute;
-      color: var(--gold);
-      text-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
-      animation-name: sparkleFloat;
-      animation-timing-function: ease-in-out;
-      animation-iteration-count: infinite;
-    }
-    @keyframes sparkleFloat {
-      0%, 100% {
-        opacity: 0.25;
-        transform: translateY(0px) scale(0.85) rotate(0deg);
-      }
-      50% {
-        opacity: 0.95;
-        transform: translateY(-12px) scale(1.15) rotate(20deg);
       }
     }
 
@@ -1095,7 +1064,7 @@
       text-align: center;
     }
 
-    /* Bottom ground & decoraties */
+    /* Bottom ground, tree (bottom-left), snowman (bottom-right) */
     .snow-ground {
       position: fixed;
       bottom: 0;
@@ -1114,10 +1083,10 @@
       box-shadow: 0 -4px 16px rgba(31, 120, 180, 0.35);
     }
     body.theme-algemeen .snow-ground {
-      background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
-      box-shadow: 0 -4px 16px rgba(99, 102, 241, 0.28);
+      background: linear-gradient(180deg, #374151 0%, #1f2937 100%);
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
     }
-    .decor-tree, .decor-snowman, .decor-gifts, .decor-balloons {
+    .decor-tree, .decor-snowman {
       position: fixed;
       bottom: 22px;
       pointer-events: none;
@@ -1139,26 +1108,8 @@
       transform-origin: bottom center;
       animation: snowmanBob 3.2s ease-in-out infinite;
     }
-    .decor-gifts {
-      left: 18px;
-      width: 118px;
-      height: 110px;
-      transform-origin: bottom center;
-      animation: gentleSway 3.8s ease-in-out infinite;
-    }
-    .decor-balloons {
-      right: 22px;
-      width: 112px;
-      height: 145px;
-      transform-origin: bottom center;
-      animation: balloonFloat 3.6s ease-in-out infinite;
-    }
     body.theme-kerst .decor-tree,
     body.theme-kerst .decor-snowman {
-      display: block;
-    }
-    body.theme-algemeen .decor-gifts,
-    body.theme-algemeen .decor-balloons {
       display: block;
     }
     @keyframes gentleSway {
@@ -1177,14 +1128,6 @@
         transform: translateY(-3px) rotate(1.2deg);
       }
     }
-    @keyframes balloonFloat {
-      0%, 100% {
-        transform: translateY(0px) rotate(-1.5deg);
-      }
-      50% {
-        transform: translateY(-6px) rotate(1.8deg);
-      }
-    }
     @media (max-width: 620px) {
       .sleigh-scene {
         width: 210px;
@@ -1196,14 +1139,14 @@
         height: 64px;
         bottom: 14px;
       }
-      .decor-tree, .decor-gifts {
-        width: 82px;
-        height: 98px;
+      .decor-tree {
+        width: 80px;
+        height: 100px;
         left: 6px;
       }
-      .decor-snowman, .decor-balloons {
-        width: 78px;
-        height: 100px;
+      .decor-snowman {
+        width: 75px;
+        height: 95px;
         right: 6px;
       }
     }
@@ -1214,7 +1157,6 @@
   <div class="lights-bar" id="lightsBar"></div>
   <div class="snow-container" id="snowContainer"></div>
   <div class="pepernoten-container" id="pepernotenContainer" aria-hidden="true"></div>
-  <div class="sparkles-container" id="sparklesContainer" aria-hidden="true"></div>
 
   <!-- Flying Reindeer & Sleigh (Kerst) -->
   <div class="sleigh-scene" id="sleighScene" aria-hidden="true">
@@ -1467,7 +1409,7 @@
         <input type="url" id="editLinkInput" />
       </div>
       <div class="field-group">
-        <label for="editHintInput">Notitie / hint</label>
+        <label for="editHintInput">Notitie / hint (alleen zichtbaar voor anderen)</label>
         <textarea id="editHintInput" placeholder="Bijv. maat L, liefst zwart of geen tweedehands..."></textarea>
       </div>
       <div class="field-group">
@@ -1515,7 +1457,7 @@
     </div>
   </div>
 
-  <!-- Christmas Tree Bottom-Left (Kerst) -->
+  <!-- Christmas Tree Bottom-Left -->
   <svg class="decor-tree" viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
     <rect x="50" y="122" width="20" height="24" rx="3" fill="#5c3a21" />
     <polygon points="60,12 18,62 102,62" fill="#1b5e20" />
@@ -1533,7 +1475,7 @@
     <circle cx="94" cy="116" r="4.5" fill="#ffd166" />
   </svg>
 
-  <!-- Snowman Bottom-Right (Kerst) -->
+  <!-- Snowman Bottom-Right -->
   <svg class="decor-snowman" viewBox="0 0 110 140" xmlns="http://www.w3.org/2000/svg">
     <circle cx="55" cy="104" r="30" fill="#ffffff" stroke="#d8e6f3" stroke-width="2" />
     <circle cx="55" cy="64" r="22" fill="#ffffff" stroke="#d8e6f3" stroke-width="2" />
@@ -1554,40 +1496,8 @@
     <circle cx="55" cy="108" r="2.8" fill="#222222" />
   </svg>
 
-  <!-- Cadeautoren linksonder (Algemeen) -->
-  <svg class="decor-gifts" viewBox="0 0 120 112" xmlns="http://www.w3.org/2000/svg">
-    <rect x="12" y="58" width="46" height="44" rx="5" fill="#6366f1" />
-    <rect x="10" y="52" width="50" height="10" rx="3" fill="#818cf8" />
-    <rect x="30" y="52" width="10" height="50" fill="#fbbf24" />
-    <path d="M35 52 Q23 39 19 46 Q17 51 35 52 Z" fill="#fbbf24" />
-    <path d="M35 52 Q47 39 51 46 Q53 51 35 52 Z" fill="#fbbf24" />
-
-    <rect x="62" y="68" width="44" height="34" rx="5" fill="#ec4899" />
-    <rect x="60" y="63" width="48" height="9" rx="3" fill="#f472b6" />
-    <rect x="80" y="63" width="9" height="39" fill="#38bdf8" />
-    <path d="M84.5 63 Q74 52 70 58 Q68 62 84.5 63 Z" fill="#38bdf8" />
-    <path d="M84.5 63 Q95 52 99 58 Q101 62 84.5 63 Z" fill="#38bdf8" />
-
-    <rect x="34" y="24" width="38" height="30" rx="5" fill="#14b8a6" />
-    <rect x="32" y="20" width="42" height="8" rx="3" fill="#2dd4bf" />
-    <rect x="49" y="20" width="8" height="34" fill="#fde047" />
-  </svg>
-
-  <!-- Ballonnen rechtsonder (Algemeen) -->
-  <svg class="decor-balloons" viewBox="0 0 110 145" xmlns="http://www.w3.org/2000/svg">
-    <path d="M36 74 Q32 108 54 138" fill="none" stroke="#cbd5e1" stroke-width="1.8" />
-    <path d="M74 68 Q78 105 56 138" fill="none" stroke="#cbd5e1" stroke-width="1.8" />
-    <path d="M55 54 Q55 98 55 138" fill="none" stroke="#cbd5e1" stroke-width="1.8" />
-    <ellipse cx="36" cy="48" rx="18" ry="24" fill="#38bdf8" />
-    <ellipse cx="74" cy="44" rx="18" ry="24" fill="#f472b6" />
-    <ellipse cx="55" cy="30" rx="20" ry="26" fill="#fbbf24" />
-    <circle cx="48" cy="22" r="4" fill="#ffffff" opacity="0.55" />
-    <circle cx="30" cy="40" r="3.5" fill="#ffffff" opacity="0.5" />
-    <circle cx="68" cy="36" r="3.5" fill="#ffffff" opacity="0.5" />
-  </svg>
-
   <div class="snow-ground"></div>
 
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>
