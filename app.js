@@ -1,10 +1,10 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { initializeApp } from "[https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js](https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js)";
 import {
   getAuth,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+} from "[https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js](https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js)";
 import {
   getFirestore,
   collection,
@@ -18,7 +18,7 @@ import {
   query,
   orderBy,
   getDocs
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+} from "[https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js](https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js)";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDz6Fd42QHT6dTX1vEmz32JJ7swB4VckRU",
@@ -40,7 +40,7 @@ const STANDAARD_LEDEN = ["mama", "atse", "jorre", "fenne"];
 const VALID_THEMES = ["kerst", "sinterklaas", "algemeen"];
 const LOCAL_STORAGE_KEY = "familie_verlanglijstje_items_v1";
 const MIGRATED_FLAG_KEY = "familie_verlanglijstje_migrated_v1";
-const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
+const FALLBACK_IMG = "[https://placehold.co/400x300/222/fff?text=Cadeau](https://placehold.co/400x300/222/fff?text=Cadeau)";
 const SLEIGH_INTERVAL_MS = 60000;
 
 let gezinsleden = [...STANDAARD_LEDEN];
@@ -52,10 +52,9 @@ function memberEmail(member) {
 function resolveMemberFromUser(user) {
   if (!user || !user.email) return null;
   const emailLower = user.email.toLowerCase().trim();
-  const prefix = emailLower.split("@")[0];
-  if (gezinsleden.includes(prefix)) return prefix;
-  if (STANDAARD_LEDEN.includes(prefix)) return prefix;
-  return null;
+  if (!emailLower.endsWith("@wishlist.local")) return null;
+  const prefix = emailLower.split("@")[0].replace(/[^a-z0-9_-]/g, "");
+  return prefix || null;
 }
 
 function triggerSleighFlyby() {
@@ -93,6 +92,38 @@ function initPepernoten() {
       's;"></span>';
   }
   pepernotenContainer.innerHTML = html;
+}
+
+function initSparkles() {
+  const sparklesContainer = document.getElementById("sparklesContainer");
+  if (!sparklesContainer) return;
+
+  const glyphs = ["✦", "✧", "★", "✨"];
+  let html = "";
+  for (let i = 0; i < 36; i++) {
+    const left = ((i * 29) % 98) + 1;
+    const top = ((i * 17) % 90) + 4;
+    const size = 11 + (i % 4) * 4;
+    const duration = 2.6 + (i % 5) * 0.7;
+    const delay = -(i % 7) * 0.5;
+    const glyph = glyphs[i % glyphs.length];
+
+    html +=
+      '<span class="sparkle-item" style="left:' +
+      left +
+      "%;top:" +
+      top +
+      "%;font-size:" +
+      size +
+      "px;animation-duration:" +
+      duration.toFixed(1) +
+      "s;animation-delay:" +
+      delay.toFixed(1) +
+      's;">' +
+      glyph +
+      "</span>";
+  }
+  sparklesContainer.innerHTML = html;
 }
 
 function initHolidayDecor() {
@@ -138,6 +169,7 @@ function initHolidayDecor() {
   }
 
   initPepernoten();
+  initSparkles();
   triggerSleighFlyby();
   setInterval(triggerSleighFlyby, SLEIGH_INTERVAL_MS);
 }
@@ -204,7 +236,6 @@ const santaBanner = document.getElementById("santaBanner");
 const santaStatusText = document.getElementById("santaStatusText");
 const santaMatchPill = document.getElementById("santaMatchPill");
 const santaMatchPillText = document.getElementById("santaMatchPillText");
-const santaMatchName = document.getElementById("santaMatchName");
 const toggleHideMatchBtn = document.getElementById("toggleHideMatchBtn");
 const claimSantaBtn = document.getElementById("claimSantaBtn");
 
@@ -289,7 +320,7 @@ function applyTheme(themeName) {
 function renderAdminMembers() {
   adminMembersList.innerHTML = gezinsleden
     .map((member) => {
-      const canRemove = gezinsleden.length > 2 && member !== "jorre";
+      const canRemove = !STANDAARD_LEDEN.includes(member);
       const removeBtn = canRemove
         ? `<button type="button" data-remove-member="${escapeHtml(member)}" title="Verwijder ${escapeHtml(member)}">✕</button>`
         : "";
@@ -301,7 +332,7 @@ function renderAdminMembers() {
     btn.addEventListener("click", async () => {
       const memberToRemove = btn.dataset.removeMember;
       if (!currentUser || activeEditor !== "jorre" || !memberToRemove) return;
-      if (!confirm(`Wil je "${memberToRemove}" uit de gezinsledenlijst verwijderen?`)) return;
+      if (!confirm(`Wil je "${memberToRemove}" verwijderen uit de gezinsleden?`)) return;
       try {
         await deleteDoc(doc(db, "members", memberToRemove));
       } catch (err) {
@@ -382,14 +413,12 @@ async function saveGlobalSettings(partialData) {
   }
 }
 
-// Genereert een gesloten ronde zodat elke deelnemer exact 1 gever en 1 ontvanger krijgt
 function buildDerangementAssignment(participants) {
   const list = [...participants];
   if (list.length < 2) {
     throw new Error("Minimaal 2 gezinsleden nodig voor een loting.");
   }
 
-  // Fisher-Yates shuffle + cyclus-verschuiving garandeert exact 1-op-1 zonder zelfmatch
   for (let i = list.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [list[i], list[j]] = [list[j], list[i]];
@@ -693,7 +722,7 @@ function formatAuthError(err) {
     code === "auth/user-not-found" ||
     code === "auth/invalid-email"
   ) {
-    return "Onjuist e-mailadres of wachtwoord.";
+    return "Onjuist e-mailadres of wachtwoord (zorg dat dit account ook in Firebase Authentication staat).";
   }
   if (code === "auth/too-many-requests") {
     return "Te veel pogingen. Wacht even en probeer opnieuw.";
@@ -984,7 +1013,6 @@ function sortAndFilterWishes(wishesList, isMine) {
     if (sortMode === "oldest") {
       return timeA - timeB;
     }
-    // stars_desc
     return starsB !== starsA ? starsB - starsA : timeB - timeA;
   });
 }
@@ -1019,11 +1047,9 @@ function renderColumns() {
             const safeImgUrl = normalizeUrl(w.image) || FALLBACK_IMG;
             const safeName = escapeHtml(w.name);
 
-            // Notities/hints alleen tonen aan anderen, niet aan de eigenaar zelf
-            const hintHtml =
-              !isMine && w.hint
-                ? `<div class="hint-box">💡 Hint: ${escapeHtml(w.hint)}</div>`
-                : "";
+            const hintHtml = w.hint
+              ? `<div class="hint-box">💡 Notitie: ${escapeHtml(w.hint)}</div>`
+              : "";
 
             const shopHtml = safeShopUrl
               ? `<a class="shop-link" href="${safeShopUrl}" target="_blank" rel="noopener noreferrer">Bekijk winkel ↗</a>`
@@ -1244,19 +1270,19 @@ function startListeners() {
   unsubscribeMembers = onSnapshot(
     membersCollection,
     (snapshot) => {
-      if (!snapshot.empty) {
-        const dbMembers = snapshot.docs
-          .map((d) => String((d.data() && d.data().name) || d.id || "").toLowerCase().trim())
-          .filter(Boolean);
-        gezinsleden = dbMembers.length >= 2 ? dbMembers : [...STANDAARD_LEDEN];
-      } else {
-        gezinsleden = [...STANDAARD_LEDEN];
-      }
+      const extraMembers = snapshot.docs
+        .map((d) => String((d.data() && d.data().name) || d.id || "").toLowerCase().trim())
+        .filter((name) => Boolean(name) && !STANDAARD_LEDEN.includes(name));
+
+      gezinsleden = [...STANDAARD_LEDEN, ...extraMembers];
       syncEditorUI();
       renderColumns();
     },
     (err) => {
       console.error("Members-listener fout:", err);
+      gezinsleden = [...STANDAARD_LEDEN];
+      syncEditorUI();
+      renderColumns();
     }
   );
 
