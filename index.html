@@ -26,6 +26,16 @@
       --text: #fff8f0;
       --muted: #f5d6c6;
     }
+    body.theme-algemeen {
+      --bg: #1f2937;
+      --bg-top: #111827;
+      --card: #2b384c;
+      --col-bg: rgba(0, 0, 0, 0.26);
+      --accent: #3b82f6;
+      --gold: #fbbf24;
+      --text: #f9fafb;
+      --muted: #cbd5e1;
+    }
     * {
       box-sizing: border-box;
       font-family: 'Segoe UI', system-ui, sans-serif;
@@ -41,7 +51,7 @@
       transition: background 0.3s ease, color 0.3s ease;
     }
 
-    /* Twinkling lights across the top */
+    /* Twinkling lights (alleen bij kerst) */
     .lights-wire {
       position: fixed;
       top: -10px;
@@ -64,6 +74,10 @@
       pointer-events: none;
       z-index: 30;
       overflow: hidden;
+    }
+    body:not(.theme-kerst) .lights-wire,
+    body:not(.theme-kerst) .lights-bar {
+      display: none;
     }
     .bulb {
       width: 11px;
@@ -120,9 +134,10 @@
       pointer-events: none;
       z-index: 1;
       overflow: hidden;
-    }
-    body.theme-sinterklaas .snow-container {
       display: none;
+    }
+    body.theme-kerst .snow-container {
+      display: block;
     }
     .snowflake {
       position: absolute;
@@ -191,9 +206,10 @@
       z-index: 25;
       opacity: 0;
       transform: translateX(-340px) translateY(0px);
-    }
-    body.theme-sinterklaas .sleigh-scene {
       display: none;
+    }
+    body.theme-kerst .sleigh-scene {
+      display: block;
     }
     .sleigh-scene.fly-now {
       animation: sleighFlyby 9s ease-in-out forwards;
@@ -338,15 +354,23 @@
       color: #111;
       border-color: var(--gold);
     }
-    .lock-btn {
-      background: rgba(214, 40, 40, 0.45);
+    .lock-btn, .admin-top-btn {
+      background: rgba(255, 255, 255, 0.16);
       color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.24);
       padding: 7px 12px;
       border-radius: 999px;
       font-size: 0.85rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
+    }
+    .lock-btn {
+      background: rgba(214, 40, 40, 0.45);
+    }
+    .admin-top-btn.active-view {
+      background: var(--gold);
+      color: #111;
+      border-color: var(--gold);
     }
 
     /* Secret Santa Banner */
@@ -355,7 +379,7 @@
       border: 1px solid rgba(252, 191, 73, 0.45);
       border-radius: 12px;
       padding: 14px 18px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       display: none;
       align-items: center;
       justify-content: space-between;
@@ -416,16 +440,78 @@
       color: #ffffff;
     }
 
+    /* Filter & sort toolbar */
+    .toolbar-box {
+      background: var(--col-bg);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      backdrop-filter: blur(5px);
+    }
+    .toolbar-box.open {
+      display: flex;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .toolbar-group label {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    select, input, textarea, button.add-btn {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.95rem;
+    }
+    select {
+      background: rgba(255, 255, 255, 0.95);
+      color: #111;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    input, textarea {
+      background: rgba(255, 255, 255, 0.95);
+      color: #111;
+      width: 100%;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 64px;
+    }
+    input[readonly] {
+      background: rgba(255, 255, 255, 0.78);
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
     .form-box {
       background: var(--card);
       padding: 18px;
       border-radius: 12px;
-      display: grid;
+      display: none;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
       margin-bottom: 24px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    .form-box.open {
+      display: grid;
     }
     .form-info {
       grid-column: 1 / -1;
@@ -466,21 +552,6 @@
       border-radius: 6px;
       font-size: 0.78rem;
       cursor: pointer;
-    }
-    input, button.add-btn {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: none;
-      font-size: 0.95rem;
-    }
-    input {
-      background: rgba(255, 255, 255, 0.95);
-      color: #111;
-    }
-    input[readonly] {
-      background: rgba(255, 255, 255, 0.78);
-      font-weight: 600;
-      text-transform: capitalize;
     }
     .star-picker {
       display: flex;
@@ -564,24 +635,6 @@
       padding: 3px 8px;
       border-radius: 999px;
     }
-    .gear-btn {
-      background: rgba(255, 255, 255, 0.16);
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1rem;
-      cursor: pointer;
-      transition: background 0.15s ease, transform 0.2s ease;
-    }
-    .gear-btn:hover {
-      background: rgba(255, 255, 255, 0.28);
-      transform: rotate(25deg);
-    }
     .empty-msg {
       color: var(--muted);
       font-size: 0.9rem;
@@ -604,7 +657,7 @@
       border: 1px solid rgba(255, 255, 255, 0.12);
     }
     .card.claimed-other {
-      opacity: 0.6;
+      opacity: 0.65;
     }
     .card img.wish-img {
       width: 100%;
@@ -628,6 +681,15 @@
       letter-spacing: 2px;
       font-size: 1.1rem;
     }
+    .hint-box {
+      background: rgba(0, 0, 0, 0.24);
+      border-left: 3px solid var(--gold);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
     .card-actions {
       display: flex;
       flex-wrap: wrap;
@@ -646,8 +708,9 @@
     .btn-group {
       display: flex;
       gap: 6px;
+      flex-wrap: wrap;
     }
-    .claim-btn, .del-btn {
+    .claim-btn, .edit-btn, .del-btn {
       background: rgba(255, 255, 255, 0.15);
       color: var(--text);
       border: none;
@@ -655,9 +718,112 @@
       border-radius: 6px;
       cursor: pointer;
       font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .edit-btn {
+      background: rgba(252, 191, 73, 0.25);
+      color: var(--gold);
     }
     .del-btn {
       background: rgba(214, 40, 40, 0.45);
+    }
+
+    /* Beheerderspagina sectie */
+    .admin-page {
+      display: none;
+      background: var(--card);
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .admin-page.open {
+      display: block;
+    }
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .admin-header h2 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .admin-card {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .admin-card h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: var(--gold);
+    }
+    .admin-card p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .member-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .member-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      text-transform: capitalize;
+    }
+    .member-chip button {
+      background: rgba(214, 40, 40, 0.7);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      width: 20px;
+      height: 20px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .sim-list {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sim-row {
+      display: flex;
+      justify-content: space-between;
+      text-transform: capitalize;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+      padding-bottom: 4px;
+    }
+    .sim-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
     }
 
     /* Modals & Secret Santa Roulette */
@@ -675,24 +841,24 @@
     .modal-backdrop.open {
       display: flex;
     }
-    .pass-modal, .settings-modal, .santa-modal {
+    .pass-modal, .santa-modal, .edit-modal {
       background: var(--card);
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 14px;
       padding: 22px;
       width: 100%;
-      max-width: 410px;
+      max-width: 430px;
       display: flex;
       flex-direction: column;
       gap: 14px;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
     }
-    .pass-modal h2, .settings-modal h2, .santa-modal h2 {
+    .pass-modal h2, .santa-modal h2, .edit-modal h2 {
       margin: 0;
       font-size: 1.25rem;
       text-transform: capitalize;
     }
-    .pass-modal p, .settings-modal p, .santa-modal p {
+    .pass-modal p, .santa-modal p, .edit-modal p {
       margin: 0;
       font-size: 0.9rem;
       color: var(--muted);
@@ -717,6 +883,7 @@
       justify-content: flex-end;
       gap: 8px;
       margin-top: 4px;
+      flex-wrap: wrap;
     }
     .btn-secondary {
       background: rgba(255, 255, 255, 0.15);
@@ -754,32 +921,10 @@
       opacity: 0.55;
       cursor: wait;
     }
-    .settings-tabs {
-      display: flex;
-      gap: 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-      padding-bottom: 10px;
-    }
-    .tab-btn {
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      padding: 7px 14px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: var(--gold);
-      color: #111;
-      border-color: var(--gold);
-    }
     .theme-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-top: 8px;
     }
     .theme-option-btn {
       width: 100%;
@@ -789,15 +934,11 @@
       background: rgba(0, 0, 0, 0.25);
       color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-radius: 10px;
       font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .theme-option-btn:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.14);
     }
     .theme-option-btn.active {
       border-color: var(--gold);
@@ -817,20 +958,8 @@
       gap: 12px;
       background: rgba(0, 0, 0, 0.25);
       border: 1px solid rgba(255, 255, 255, 0.18);
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-radius: 10px;
-      margin-top: 10px;
-    }
-    .reset-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      padding: 12px 14px;
-      border-radius: 10px;
-      margin-top: 10px;
     }
     .toggle-btn {
       background: rgba(255, 255, 255, 0.18);
@@ -911,9 +1040,6 @@
       cursor: pointer;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
     }
-    .lightbox-close:active {
-      transform: scale(0.96);
-    }
     .lightbox-content {
       position: relative;
       max-width: 92vw;
@@ -938,7 +1064,7 @@
       text-align: center;
     }
 
-    /* Bottom snow ground, tree (bottom-left), snowman (bottom-right) */
+    /* Bottom ground, tree (bottom-left), snowman (bottom-right) */
     .snow-ground {
       position: fixed;
       bottom: 0;
@@ -956,35 +1082,35 @@
       background: linear-gradient(180deg, #1f78b4 0%, #0e4a73 100%);
       box-shadow: 0 -4px 16px rgba(31, 120, 180, 0.35);
     }
-    .decor-tree {
+    body.theme-algemeen .snow-ground {
+      background: linear-gradient(180deg, #374151 0%, #1f2937 100%);
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
+    }
+    .decor-tree, .decor-snowman {
       position: fixed;
       bottom: 22px;
+      pointer-events: none;
+      z-index: 20;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+      display: none;
+    }
+    .decor-tree {
       left: 16px;
       width: 115px;
       height: 145px;
-      pointer-events: none;
-      z-index: 20;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
       transform-origin: bottom center;
       animation: gentleSway 4.5s ease-in-out infinite;
     }
-    body.theme-sinterklaas .decor-tree {
-      display: none;
-    }
     .decor-snowman {
-      position: fixed;
-      bottom: 22px;
       right: 18px;
       width: 105px;
       height: 135px;
-      pointer-events: none;
-      z-index: 20;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
       transform-origin: bottom center;
       animation: snowmanBob 3.2s ease-in-out infinite;
     }
-    body.theme-sinterklaas .decor-snowman {
-      display: none;
+    body.theme-kerst .decor-tree,
+    body.theme-kerst .decor-snowman {
+      display: block;
     }
     @keyframes gentleSway {
       0%, 100% {
@@ -1026,7 +1152,7 @@
     }
   </style>
 </head>
-<body>
+<body class="theme-kerst">
   <div class="lights-wire"></div>
   <div class="lights-bar" id="lightsBar"></div>
   <div class="snow-container" id="snowContainer"></div>
@@ -1039,16 +1165,13 @@
       <circle cx="26" cy="44" r="1.7" fill="#ffffff" />
       <circle cx="40" cy="60" r="2.5" fill="#ffd166" />
       <circle cx="56" cy="48" r="1.6" fill="#4cc9f0" />
-
       <line x1="145" y1="52" x2="212" y2="41" stroke="#ffd166" stroke-width="1.5" stroke-dasharray="3 2" />
       <line x1="212" y1="41" x2="262" y2="33" stroke="#ffd166" stroke-width="1.5" stroke-dasharray="3 2" />
-
       <path d="M74 62 Q104 65 138 56 Q148 53 152 44 L145 44 Q141 51 131 53 L84 53 Q77 45 73 46 L78 55 Z" fill="#d62828" />
       <path d="M82 53 L135 53 L131 44 L88 44 Z" fill="#a4161a" />
       <rect x="92" y="36" width="12" height="9" rx="1.5" fill="#fcbf49" />
       <rect x="108" y="34" width="13" height="11" rx="1.5" fill="#06d6a0" />
       <path d="M68 65 L146 65 Q155 65 158 58" fill="none" stroke="#ffd166" stroke-width="2.5" stroke-linecap="round" />
-
       <g transform="translate(182, 34)">
         <ellipse cx="22" cy="14" rx="13" ry="7" fill="#8d5524" />
         <path d="M32 10 L40 4 L43 7 L36 14 Z" fill="#8d5524" />
@@ -1057,7 +1180,6 @@
         <path d="M38 4 L37 -4 M37 -1 L33 -4 M37 0 L41 -3" stroke="#fcbf49" stroke-width="1.8" stroke-linecap="round" fill="none" />
         <circle cx="41" cy="5" r="1.4" fill="#111" />
       </g>
-
       <g transform="translate(234, 24)">
         <ellipse cx="22" cy="15" rx="14" ry="7.5" fill="#a0612a" />
         <path d="M33 11 L42 5 L45 8 L37 15 Z" fill="#a0612a" />
@@ -1097,9 +1219,91 @@
       <h1 id="pageTitle">🎄 Familie Verlanglijstje</h1>
       <div class="header-right">
         <div class="name-bar" id="nameBar"></div>
-        <button class="lock-btn" id="lockBtn" style="display: none;">Uitloggen</button>
+        <button type="button" class="admin-top-btn" id="openAdminPageBtn" style="display: none;">🛡️ Beheerderspagina</button>
+        <button type="button" class="lock-btn" id="lockBtn" style="display: none;">Uitloggen</button>
       </div>
     </header>
+
+    <!-- Beheerderspagina (alleen voor Jorre) -->
+    <section class="admin-page" id="adminPage" aria-label="Beheerderspagina">
+      <div class="admin-header">
+        <h2>🛡️ Beheerderspagina</h2>
+        <button type="button" class="btn-secondary" id="closeAdminPageBtn">← Terug naar lijstjes</button>
+      </div>
+
+      <div class="admin-grid">
+        <!-- Thema's -->
+        <div class="admin-card">
+          <h3>🎨 Thema (geldt voor iedereen)</h3>
+          <p>Schakel tussen Kerst, Sinterklaas of een neutraal algemeen thema.</p>
+          <div class="theme-list">
+            <button type="button" class="theme-option-btn" id="themeKerstBtn" data-theme="kerst">
+              <span>🎄 Kerst</span>
+              <span class="theme-badge" id="themeKerstBadge">Actief</span>
+            </button>
+            <button type="button" class="theme-option-btn" id="themeSinterklaasBtn" data-theme="sinterklaas">
+              <span>🎁 Sinterklaas</span>
+              <span class="theme-badge" id="themeSinterklaasBadge" style="display: none;">Actief</span>
+            </button>
+            <button type="button" class="theme-option-btn" id="themeAlgemeenBtn" data-theme="algemeen">
+              <span>✨ Algemeen</span>
+              <span class="theme-badge" id="themeAlgemeenBadge" style="display: none;">Actief</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Secret Santa instellingen & solo test -->
+        <div class="admin-card">
+          <h3>🎅 Secret Santa & Testloting</h3>
+          <p>Elke ronde vormt één gesloten kring: iedereen heeft exact 1 gever en 1 ontvanger.</p>
+          <div class="toggle-row">
+            <div>
+              <strong>Secret Santa actief</strong>
+              <div class="santa-slot-sub" id="santaToggleHint">Momenteel uitgeschakeld</div>
+            </div>
+            <button type="button" class="toggle-btn" id="santaToggleBtn">Uit</button>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-primary" id="generateRoundBtn">🎲 Genereer 1-op-1 loting</button>
+            <button type="button" class="btn-secondary" id="testSimBtn">🧪 Test loting (solo)</button>
+            <button type="button" class="btn-danger" id="resetSantaBtn">Reset matches</button>
+          </div>
+          <div class="santa-slot-sub" id="santaResetHint"></div>
+          <div class="sim-list" id="adminSimOutput" style="display: none;"></div>
+        </div>
+
+        <!-- Personen toevoegen / verwijderen uit database -->
+        <div class="admin-card">
+          <h3>👥 Gezinsleden in database</h3>
+          <p>Beheer de lijst met gezinsleden in Firestore (<code>/members</code>). Voor inloggen bestaat ook een Auth-account met <code>naam@wishlist.local</code>.</p>
+          <div class="member-chips" id="adminMembersList"></div>
+          <div class="field-group">
+            <label for="newMemberInput">Nieuwe naam toevoegen</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" id="newMemberInput" placeholder="bijv. opa" />
+              <button type="button" class="btn-primary" id="addMemberBtn">+ Toevoegen</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gekochte cadeaus opschonen -->
+        <div class="admin-card">
+          <h3>🧹 Gekochte cadeaus verwijderen</h3>
+          <p>Verwijder alle cadeaus die op <strong>Gekocht</strong> staan—voor het hele gezin of voor één persoon.</p>
+          <div class="field-group">
+            <label for="deleteClaimedScopeSelect">Voor wie verwijderen?</label>
+            <select id="deleteClaimedScopeSelect">
+              <option value="__all__">Iedereen (alle gezinsleden)</option>
+            </select>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-danger" id="deleteClaimedBtn">🗑️ Verwijder gekochte cadeaus</button>
+          </div>
+          <div class="santa-slot-sub" id="deleteClaimedStatus"></div>
+        </div>
+      </div>
+    </section>
 
     <!-- Secret Santa Bar -->
     <section class="santa-banner" id="santaBanner" aria-label="Secret Santa">
@@ -1109,13 +1313,36 @@
       </div>
       <div class="santa-actions">
         <div class="santa-match-pill" id="santaMatchPill" style="display: none;">
-          Jouw match: <span id="santaMatchName"></span>
+          Jouw match: <span id="santaMatchPillText"><span id="santaMatchName"></span></span>
         </div>
+        <button type="button" class="btn-secondary" id="toggleHideMatchBtn" style="display: none;">🙈 Verberg</button>
         <button type="button" class="santa-btn" id="claimSantaBtn">🎁 Ontvang mijn Secret Santa</button>
       </div>
     </section>
 
-    <div class="form-box" id="formBox" style="display: none;">
+    <!-- Sorteren & Filteren -->
+    <section class="toolbar-box" id="toolbarBox" aria-label="Sorteren en filteren">
+      <div class="toolbar-group">
+        <label for="sortSelect">
+          Sorteren op:
+          <select id="sortSelect">
+            <option value="stars_desc">Sterren (hoog naar laag)</option>
+            <option value="stars_asc">Sterren (laag naar hoog)</option>
+            <option value="newest">Nieuwste eerst</option>
+            <option value="oldest">Oudste eerst</option>
+          </select>
+        </label>
+      </div>
+      <div class="toolbar-group">
+        <label>
+          <input type="checkbox" id="hideClaimedCheckbox" style="width: auto;" />
+          Verberg al geclaimde cadeaus
+        </label>
+      </div>
+    </section>
+
+    <!-- Cadeau toevoegen -->
+    <div class="form-box" id="formBox">
       <div class="form-info" id="formInfo"></div>
       <input type="text" id="personInput" placeholder="Naam" readonly />
       <input type="text" id="itemInput" placeholder="Naam van het cadeau" required />
@@ -1129,6 +1356,7 @@
         </div>
       </div>
       <input type="url" id="linkInput" placeholder="Winkellink (Bol.com, Coolblue, Amazon...)" />
+      <input type="text" id="hintInput" placeholder="Notitie/hint (kleur, maat, etc.)" />
       <div class="star-picker" id="starPicker">
         <small>Hoe graag:</small>
         <span data-val="1" class="active">★</span>
@@ -1164,46 +1392,39 @@
     </div>
   </div>
 
-  <!-- Jorre Settings Modal -->
-  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-label="Instellingen">
-    <div class="settings-modal">
-      <h2>⚙️ Instellingen</h2>
-      <div class="settings-tabs">
-        <button type="button" class="tab-btn active" id="tabThemesBtn">Thema's</button>
-        <button type="button" class="tab-btn" id="tabSantaBtn">Secret Santa</button>
+  <!-- Cadeau Bewerken Modal -->
+  <div class="modal-backdrop" id="editWishModal" role="dialog" aria-modal="true" aria-label="Cadeau bewerken">
+    <div class="edit-modal">
+      <h2>✏️ Cadeau bewerken</h2>
+      <div class="field-group">
+        <label for="editNameInput">Naam van het cadeau</label>
+        <input type="text" id="editNameInput" required />
       </div>
-      <div id="tabThemesPanel">
-        <p>Kies een thema (geldt voor iedereen):</p>
-        <div class="theme-list">
-          <button type="button" class="theme-option-btn active" id="themeKerstBtn" data-theme="kerst">
-            <span>🎄 Kerst</span>
-            <span class="theme-badge" id="themeKerstBadge">Actief</span>
-          </button>
-          <button type="button" class="theme-option-btn" id="themeSinterklaasBtn" data-theme="sinterklaas">
-            <span> Sinterklaas</span>
-            <span class="theme-badge" id="themeSinterklaasBadge" style="display: none;">Actief</span>
-          </button>
-        </div>
+      <div class="field-group">
+        <label for="editImgInput">Afbeeldingslink</label>
+        <input type="url" id="editImgInput" />
       </div>
-      <div id="tabSantaPanel" style="display: none;">
-        <p>Zet Secret Santa aan of uit voor het hele gezin. Niemand kan elkaars match bekijken.</p>
-        <div class="toggle-row">
-          <div>
-            <strong>Secret Santa status</strong>
-            <div class="santa-slot-sub" id="santaToggleHint">Momenteel uitgeschakeld</div>
-          </div>
-          <button type="button" class="toggle-btn" id="santaToggleBtn">Uit</button>
-        </div>
-        <div class="reset-box">
-          <div>
-            <strong>Loting resetten</strong>
-            <div class="santa-slot-sub" id="santaResetHint">Wist alle getrokken matches zodat iedereen opnieuw kan trekken.</div>
-          </div>
-          <button type="button" class="btn-danger" id="resetSantaBtn">Reset</button>
+      <div class="field-group">
+        <label for="editLinkInput">Winkellink</label>
+        <input type="url" id="editLinkInput" />
+      </div>
+      <div class="field-group">
+        <label for="editHintInput">Notitie / hint (alleen zichtbaar voor anderen)</label>
+        <textarea id="editHintInput" placeholder="Bijv. maat L, liefst zwart of geen tweedehands..."></textarea>
+      </div>
+      <div class="field-group">
+        <label>Hoe graag</label>
+        <div class="star-picker" id="editStarPicker">
+          <span data-val="1">★</span>
+          <span data-val="2">★</span>
+          <span data-val="3">★</span>
+          <span data-val="4">★</span>
+          <span data-val="5">★</span>
         </div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn-secondary" id="settingsCloseBtn">Sluiten</button>
+        <button type="button" class="btn-secondary" id="editCancelBtn">Annuleren</button>
+        <button type="button" class="btn-primary" id="editSaveBtn">Opslaan</button>
       </div>
     </div>
   </div>
@@ -1277,6 +1498,6 @@
 
   <div class="snow-ground"></div>
 
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>
