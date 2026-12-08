@@ -33,26 +33,33 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const wishesCollection = collection(db, "wishes");
+const membersCollection = collection(db, "members");
 const globalSettingsDoc = doc(db, "settings", "global");
 
-const GEZINSLEDEN = ["mama", "atse", "jorre", "fenne"];
-const MEMBER_EMAILS = {
-  mama: "mama@wishlist.local",
-  atse: "atse@wishlist.local",
-  jorre: "jorre@wishlist.local",
-  fenne: "fenne@wishlist.local"
-};
-const EMAIL_TO_MEMBER = Object.fromEntries(
-  Object.entries(MEMBER_EMAILS).map(([member, email]) => [email.toLowerCase(), member])
-);
-
+const STANDAARD_LEDEN = ["mama", "atse", "jorre", "fenne"];
+const VALID_THEMES = ["kerst", "sinterklaas", "algemeen"];
 const LOCAL_STORAGE_KEY = "familie_verlanglijstje_items_v1";
 const MIGRATED_FLAG_KEY = "familie_verlanglijstje_migrated_v1";
 const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
 const SLEIGH_INTERVAL_MS = 60000;
 
+let gezinsleden = [...STANDAARD_LEDEN];
+
+function memberEmail(member) {
+  return `${member}@wishlist.local`;
+}
+
+function resolveMemberFromUser(user) {
+  if (!user || !user.email) return null;
+  const emailLower = user.email.toLowerCase().trim();
+  const prefix = emailLower.split("@")[0];
+  if (gezinsleden.includes(prefix)) return prefix;
+  if (STANDAARD_LEDEN.includes(prefix)) return prefix;
+  return null;
+}
+
 function triggerSleighFlyby() {
-  if (document.body.classList.contains("theme-sinterklaas")) return;
+  if (!document.body.classList.contains("theme-kerst")) return;
   const sleigh = document.getElementById("sleighScene");
   if (!sleigh) return;
 
@@ -150,22 +157,20 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-function resolveMemberFromUser(user) {
-  if (!user || !user.email) return null;
-  const emailLower = user.email.toLowerCase().trim();
-  if (EMAIL_TO_MEMBER[emailLower]) return EMAIL_TO_MEMBER[emailLower];
-  const prefix = emailLower.split("@")[0];
-  return GEZINSLEDEN.includes(prefix) ? prefix : null;
-}
-
 let currentUser = null;
 let activeEditor = null;
 let activeTheme = "kerst";
 let secretSantaEnabled = false;
 let mySecretSantaMatch = null;
+let isMatchHidden = false;
+let isAdminPageOpen = false;
+let sortMode = "stars_desc";
+let hideClaimedFilter = false;
 let isUpdatingSettings = false;
 let isResettingSanta = false;
 let isDrawingSanta = false;
+let editingWishId = null;
+let editStarsValue = 3;
 let pendingMemberForLogin = null;
 let isSigningIn = false;
 let selectedStars = 3;
@@ -174,10 +179,17 @@ let allWishes = [];
 let unsubscribeWishes = null;
 let unsubscribeSettings = null;
 let unsubscribeMySanta = null;
+let unsubscribeMembers = null;
 
 const pageTitle = document.getElementById("pageTitle");
 const nameBar = document.getElementById("nameBar");
+const openAdminPageBtn = document.getElementById("openAdminPageBtn");
+const closeAdminPageBtn = document.getElementById("closeAdminPageBtn");
+const adminPage = document.getElementById("adminPage");
 const lockBtn = document.getElementById("lockBtn");
+const toolbarBox = document.getElementById("toolbarBox");
+const sortSelect = document.getElementById("sortSelect");
+const hideClaimedCheckbox = document.getElementById("hideClaimedCheckbox");
 const formBox = document.getElementById("formBox");
 const formInfo = document.getElementById("formInfo");
 const personInput = document.getElementById("personInput");
@@ -185,11 +197,15 @@ const imgInput = document.getElementById("imgInput");
 const imgFileInput = document.getElementById("imgFileInput");
 const uploadStatus = document.getElementById("uploadStatus");
 const clearUploadBtn = document.getElementById("clearUploadBtn");
+const hintInput = document.getElementById("hintInput");
+const columnsContainer = document.getElementById("columnsContainer");
 
 const santaBanner = document.getElementById("santaBanner");
 const santaStatusText = document.getElementById("santaStatusText");
 const santaMatchPill = document.getElementById("santaMatchPill");
+const santaMatchPillText = document.getElementById("santaMatchPillText");
 const santaMatchName = document.getElementById("santaMatchName");
+const toggleHideMatchBtn = document.getElementById("toggleHideMatchBtn");
 const claimSantaBtn = document.getElementById("claimSantaBtn");
 
 const passModal = document.getElementById("passModal");
@@ -201,20 +217,33 @@ const passError = document.getElementById("passError");
 const passCancelBtn = document.getElementById("passCancelBtn");
 const passSubmitBtn = document.getElementById("passSubmitBtn");
 
-const settingsModal = document.getElementById("settingsModal");
-const settingsCloseBtn = document.getElementById("settingsCloseBtn");
-const tabThemesBtn = document.getElementById("tabThemesBtn");
-const tabSantaBtn = document.getElementById("tabSantaBtn");
-const tabThemesPanel = document.getElementById("tabThemesPanel");
-const tabSantaPanel = document.getElementById("tabSantaPanel");
+const editWishModal = document.getElementById("editWishModal");
+const editNameInput = document.getElementById("editNameInput");
+const editImgInput = document.getElementById("editImgInput");
+const editLinkInput = document.getElementById("editLinkInput");
+const editHintInput = document.getElementById("editHintInput");
+const editCancelBtn = document.getElementById("editCancelBtn");
+const editSaveBtn = document.getElementById("editSaveBtn");
+
 const themeKerstBtn = document.getElementById("themeKerstBtn");
 const themeSinterklaasBtn = document.getElementById("themeSinterklaasBtn");
+const themeAlgemeenBtn = document.getElementById("themeAlgemeenBtn");
 const themeKerstBadge = document.getElementById("themeKerstBadge");
 const themeSinterklaasBadge = document.getElementById("themeSinterklaasBadge");
+const themeAlgemeenBadge = document.getElementById("themeAlgemeenBadge");
 const santaToggleBtn = document.getElementById("santaToggleBtn");
 const santaToggleHint = document.getElementById("santaToggleHint");
+const generateRoundBtn = document.getElementById("generateRoundBtn");
+const testSimBtn = document.getElementById("testSimBtn");
 const resetSantaBtn = document.getElementById("resetSantaBtn");
 const santaResetHint = document.getElementById("santaResetHint");
+const adminSimOutput = document.getElementById("adminSimOutput");
+const adminMembersList = document.getElementById("adminMembersList");
+const newMemberInput = document.getElementById("newMemberInput");
+const addMemberBtn = document.getElementById("addMemberBtn");
+const deleteClaimedScopeSelect = document.getElementById("deleteClaimedScopeSelect");
+const deleteClaimedBtn = document.getElementById("deleteClaimedBtn");
+const deleteClaimedStatus = document.getElementById("deleteClaimedStatus");
 
 const santaDrawModal = document.getElementById("santaDrawModal");
 const santaDrawDesc = document.getElementById("santaDrawDesc");
@@ -228,29 +257,77 @@ const lightboxCaption = document.getElementById("lightboxCaption");
 const lightboxClose = document.getElementById("lightboxClose");
 
 function applyTheme(themeName) {
-  activeTheme = themeName === "sinterklaas" ? "sinterklaas" : "kerst";
-  const isSint = activeTheme === "sinterklaas";
+  activeTheme = VALID_THEMES.includes(themeName) ? themeName : "kerst";
+  document.body.classList.remove("theme-kerst", "theme-sinterklaas", "theme-algemeen");
+  document.body.classList.add(`theme-${activeTheme}`);
 
-  document.body.classList.toggle("theme-sinterklaas", isSint);
-  document.title = isSint ? "Familie Sinterklaas Verlanglijstje" : "Familie Verlanglijstje";
-  pageTitle.textContent = isSint ? "🎁 Familie Sinterklaas Verlanglijstje" : "🎄 Familie Verlanglijstje";
+  if (activeTheme === "sinterklaas") {
+    document.title = "Familie Sinterklaas Verlanglijstje";
+    pageTitle.textContent = "🎁 Familie Sinterklaas Verlanglijstje";
+  } else if (activeTheme === "algemeen") {
+    document.title = "Familie Verlanglijstje";
+    pageTitle.textContent = "✨ Familie Verlanglijstje";
+  } else {
+    document.title = "Familie Kerst Verlanglijstje";
+    pageTitle.textContent = "🎄 Familie Verlanglijstje";
+  }
 
-  themeKerstBtn.classList.toggle("active", !isSint);
-  themeSinterklaasBtn.classList.toggle("active", isSint);
-  themeKerstBadge.style.display = isSint ? "none" : "inline-block";
-  themeSinterklaasBadge.style.display = isSint ? "inline-block" : "none";
+  themeKerstBtn.classList.toggle("active", activeTheme === "kerst");
+  themeSinterklaasBtn.classList.toggle("active", activeTheme === "sinterklaas");
+  themeAlgemeenBtn.classList.toggle("active", activeTheme === "algemeen");
+
+  themeKerstBadge.style.display = activeTheme === "kerst" ? "inline-block" : "none";
+  themeSinterklaasBadge.style.display = activeTheme === "sinterklaas" ? "inline-block" : "none";
+  themeAlgemeenBadge.style.display = activeTheme === "algemeen" ? "inline-block" : "none";
 
   const canEdit = Boolean(currentUser && activeEditor === "jorre" && !isUpdatingSettings);
   themeKerstBtn.disabled = !canEdit;
   themeSinterklaasBtn.disabled = !canEdit;
+  themeAlgemeenBtn.disabled = !canEdit;
+}
+
+function renderAdminMembers() {
+  adminMembersList.innerHTML = gezinsleden
+    .map((member) => {
+      const canRemove = gezinsleden.length > 2 && member !== "jorre";
+      const removeBtn = canRemove
+        ? `<button type="button" data-remove-member="${escapeHtml(member)}" title="Verwijder ${escapeHtml(member)}">✕</button>`
+        : "";
+      return `<span class="member-chip">${escapeHtml(member)}${removeBtn}</span>`;
+    })
+    .join("");
+
+  adminMembersList.querySelectorAll("[data-remove-member]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const memberToRemove = btn.dataset.removeMember;
+      if (!currentUser || activeEditor !== "jorre" || !memberToRemove) return;
+      if (!confirm(`Wil je "${memberToRemove}" uit de gezinsledenlijst verwijderen?`)) return;
+      try {
+        await deleteDoc(doc(db, "members", memberToRemove));
+      } catch (err) {
+        console.error("Lid verwijderen mislukt:", err);
+        alert("Kon lid niet verwijderen. Controleer je Firestore rules voor /members.");
+      }
+    });
+  });
+
+  const currentScope = deleteClaimedScopeSelect.value;
+  deleteClaimedScopeSelect.innerHTML =
+    '<option value="__all__">Iedereen (alle gezinsleden)</option>' +
+    gezinsleden
+      .map((m) => `<option value="${escapeHtml(m)}">Alleen ${escapeHtml(m)}</option>`)
+      .join("");
+  if ([...deleteClaimedScopeSelect.options].some((o) => o.value === currentScope)) {
+    deleteClaimedScopeSelect.value = currentScope;
+  }
 }
 
 function syncSecretSantaUI() {
-  const showBanner = Boolean(currentUser && activeEditor && secretSantaEnabled);
+  const showBanner = Boolean(currentUser && activeEditor && secretSantaEnabled && !isAdminPageOpen);
   santaBanner.classList.toggle("open", showBanner);
 
   const isJorre = Boolean(currentUser && activeEditor === "jorre");
-  const canToggle = isJorre && !isUpdatingSettings && !isResettingSanta;
+  const canToggle = isJorre && !isUpdatingSettings && !isResettingSanta && !isDrawingSanta;
   santaToggleBtn.disabled = !canToggle;
   santaToggleBtn.classList.toggle("on", secretSantaEnabled);
   santaToggleBtn.textContent = secretSantaEnabled ? "Aan" : "Uit";
@@ -258,21 +335,30 @@ function syncSecretSantaUI() {
     ? "Secret Santa is actief voor het hele gezin."
     : "Momenteel uitgeschakeld.";
 
-  resetSantaBtn.disabled = !isJorre || isResettingSanta || isUpdatingSettings;
-  resetSantaBtn.textContent = isResettingSanta ? "Bezig..." : "Reset";
-  santaResetHint.textContent = "Wist alle getrokken matches zodat iedereen opnieuw kan trekken.";
+  generateRoundBtn.disabled = !canToggle;
+  testSimBtn.disabled = !isJorre;
+  resetSantaBtn.disabled = !canToggle;
 
   if (!showBanner) return;
 
   if (mySecretSantaMatch) {
     santaMatchPill.style.display = "inline-flex";
-    santaMatchName.textContent = mySecretSantaMatch;
+    toggleHideMatchBtn.style.display = "inline-block";
+    if (isMatchHidden) {
+      santaMatchPillText.textContent = "Verborgen";
+      toggleHideMatchBtn.textContent = "👁️ Toon";
+    } else {
+      santaMatchPillText.innerHTML = `<span id="santaMatchName">${escapeHtml(mySecretSantaMatch)}</span>`;
+      toggleHideMatchBtn.textContent = "🙈 Verberg";
+    }
     santaStatusText.textContent = "Alleen jij ziet wie jij hebt getrokken. De rest blijft geheim.";
-    claimSantaBtn.textContent = "👀 Bekijk mijn match";
+    claimSantaBtn.textContent = "👀 Bekijk in animatie";
     claimSantaBtn.disabled = isDrawingSanta;
   } else {
     santaMatchPill.style.display = "none";
-    santaStatusText.textContent = "Je hebt nog niet getrokken. Klik op de knop om een match te krijgen.";
+    toggleHideMatchBtn.style.display = "none";
+    isMatchHidden = false;
+    santaStatusText.textContent = "Wacht op de loting of klik om je toegewezen match te bekijken.";
     claimSantaBtn.textContent = "🎁 Ontvang mijn Secret Santa";
     claimSantaBtn.disabled = isDrawingSanta;
   }
@@ -296,23 +382,77 @@ async function saveGlobalSettings(partialData) {
   }
 }
 
-async function selectGlobalTheme(themeName) {
-  const chosenTheme = themeName === "sinterklaas" ? "sinterklaas" : "kerst";
-  applyTheme(chosenTheme);
-  await saveGlobalSettings({ theme: chosenTheme });
+// Genereert een gesloten ronde zodat elke deelnemer exact 1 gever en 1 ontvanger krijgt
+function buildDerangementAssignment(participants) {
+  const list = [...participants];
+  if (list.length < 2) {
+    throw new Error("Minimaal 2 gezinsleden nodig voor een loting.");
+  }
+
+  // Fisher-Yates shuffle + cyclus-verschuiving garandeert exact 1-op-1 zonder zelfmatch
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+
+  const assignment = {};
+  for (let i = 0; i < list.length; i++) {
+    const giver = list[i];
+    const target = list[(i + 1) % list.length];
+    assignment[giver] = target;
+  }
+  return assignment;
 }
 
-async function toggleSecretSanta() {
-  const nextState = !secretSantaEnabled;
-  secretSantaEnabled = nextState;
+async function generateSecretSantaRound() {
+  if (!currentUser || activeEditor !== "jorre" || isDrawingSanta) return;
+  if (!confirm("Nieuwe 1-op-1 Secret Santa loting genereren voor iedereen? Bestaande matches worden overschreven.")) {
+    return;
+  }
+
+  isDrawingSanta = true;
   syncSecretSantaUI();
-  await saveGlobalSettings({ secretSantaEnabled: nextState });
+
+  try {
+    const assignment = buildDerangementAssignment(gezinsleden);
+    for (const giver of Object.keys(assignment)) {
+      await setDoc(doc(db, "secretSanta", giver), {
+        giver,
+        target: assignment[giver],
+        createdAt: Date.now()
+      });
+    }
+    santaResetHint.textContent = `Nieuwe 1-op-1 loting opgeslagen voor ${gezinsleden.length} gezinsleden.`;
+  } catch (err) {
+    console.error("1-op-1 loting genereren mislukt:", err);
+    alert("Loting genereren mislukt. Controleer of Jorre in Firestore rules mag schrijven naar /secretSanta/{memberId}.");
+  } finally {
+    isDrawingSanta = false;
+    syncSecretSantaUI();
+  }
+}
+
+function runSoloSimulation() {
+  try {
+    const sim = buildDerangementAssignment(gezinsleden);
+    adminSimOutput.style.display = "flex";
+    adminSimOutput.innerHTML =
+      `<strong>Testloting (alleen lokaal zichtbaar voor jou):</strong>` +
+      Object.entries(sim)
+        .map(
+          ([giver, target]) =>
+            `<div class="sim-row"><span>${escapeHtml(giver)}</span><span>→ ${escapeHtml(target)}</span></div>`
+        )
+        .join("");
+  } catch (err) {
+    alert(err.message);
+  }
 }
 
 async function resetSecretSantaMatches() {
   if (!currentUser || activeEditor !== "jorre" || isResettingSanta) return;
   const confirmed = confirm(
-    "Weet je zeker dat je alle Secret Santa-matches wilt resetten? Iedereen moet daarna opnieuw trekken."
+    "Weet je zeker dat je alle Secret Santa-matches wilt resetten?"
   );
   if (!confirmed) return;
 
@@ -320,12 +460,13 @@ async function resetSecretSantaMatches() {
   syncSecretSantaUI();
 
   try {
-    for (const member of GEZINSLEDEN) {
+    for (const member of gezinsleden) {
       await deleteDoc(doc(db, "secretSanta", member));
     }
     mySecretSantaMatch = null;
-    syncSecretSantaUI();
+    isMatchHidden = false;
     santaResetHint.textContent = "Alle Secret Santa-matches zijn gereset.";
+    syncSecretSantaUI();
   } catch (err) {
     console.error("Secret Santa resetten mislukt:", err);
     alert("Resetten mislukt. Controleer of delete op secretSanta/{memberId} voor jorre is gepubliceerd in Firestore Rules.");
@@ -335,19 +476,11 @@ async function resetSecretSantaMatches() {
   }
 }
 
-function setSettingsTab(tab) {
-  const isThemes = tab === "themes";
-  tabThemesBtn.classList.toggle("active", isThemes);
-  tabSantaBtn.classList.toggle("active", !isThemes);
-  tabThemesPanel.style.display = isThemes ? "block" : "none";
-  tabSantaPanel.style.display = isThemes ? "none" : "block";
-}
-
 function openSantaDrawModal(matchName, alreadyDrawn) {
   santaDrawCloseBtn.disabled = true;
   santaDrawDesc.textContent = alreadyDrawn
     ? "Dit is jouw geheime Secret Santa match. Niemand anders kan dit zien."
-    : "We trekken willekeurig een gezinslid voor jou. Niemand anders kan dit zien.";
+    : "Jouw geheime match is zojuist getrokken.";
 
   if (alreadyDrawn) {
     santaSlotName.textContent = matchName;
@@ -361,7 +494,7 @@ function openSantaDrawModal(matchName, alreadyDrawn) {
   santaSlotSub.textContent = "Namen schudden...";
   santaDrawModal.classList.add("open");
 
-  const pool = GEZINSLEDEN.filter((m) => m !== activeEditor);
+  const pool = gezinsleden.filter((m) => m !== activeEditor);
   let ticks = 0;
   const maxTicks = 22;
 
@@ -379,14 +512,13 @@ function openSantaDrawModal(matchName, alreadyDrawn) {
       santaSlotName.classList.remove("pulse");
       void santaSlotName.offsetWidth;
       santaSlotName.classList.add("pulse");
-      santaSlotSub.textContent = "Jouw geheime match is vastgelegd!";
+      santaSlotSub.textContent = "Dit is jouw geheime match!";
       santaDrawCloseBtn.disabled = false;
     }
   }, 85);
 }
 
 function closeSantaDrawModal() {
-  if (isDrawingSanta) return;
   santaDrawModal.classList.remove("open");
 }
 
@@ -412,26 +544,117 @@ async function handleClaimSecretSanta() {
       return;
     }
 
-    const candidates = GEZINSLEDEN.filter((member) => member !== activeEditor);
-    const chosenTarget = candidates[Math.floor(Math.random() * candidates.length)];
-
-    await setDoc(mySantaRef, {
-      giver: activeEditor,
-      target: chosenTarget,
-      createdAt: Date.now()
-    });
-
-    mySecretSantaMatch = chosenTarget;
-    syncSecretSantaUI();
-    openSantaDrawModal(chosenTarget, false);
+    alert("Er is nog geen actieve loting voor jouw account. Vraag Jorre om de 1-op-1 loting te genereren op de beheerderspagina.");
   } catch (err) {
-    console.error("Secret Santa trekken mislukt:", err);
-    alert("Kon je Secret Santa niet trekken. Controleer of je bent ingelogd en je Firestore Security Rules voor secretSanta zijn gepubliceerd.");
+    console.error("Secret Santa ophalen mislukt:", err);
+    alert("Kon je Secret Santa niet ophalen. Controleer je Firestore Security Rules voor secretSanta.");
   } finally {
     isDrawingSanta = false;
     syncSecretSantaUI();
   }
 }
+
+toggleHideMatchBtn.addEventListener("click", () => {
+  isMatchHidden = !isMatchHidden;
+  syncSecretSantaUI();
+});
+
+function setAdminPage(open) {
+  isAdminPageOpen = Boolean(open && currentUser && activeEditor === "jorre");
+  adminPage.classList.toggle("open", isAdminPageOpen);
+  openAdminPageBtn.classList.toggle("active-view", isAdminPageOpen);
+  syncEditorUI();
+  renderColumns();
+}
+
+openAdminPageBtn.addEventListener("click", () => setAdminPage(!isAdminPageOpen));
+closeAdminPageBtn.addEventListener("click", () => setAdminPage(false));
+
+themeKerstBtn.addEventListener("click", () => {
+  applyTheme("kerst");
+  saveGlobalSettings({ theme: "kerst" });
+});
+themeSinterklaasBtn.addEventListener("click", () => {
+  applyTheme("sinterklaas");
+  saveGlobalSettings({ theme: "sinterklaas" });
+});
+themeAlgemeenBtn.addEventListener("click", () => {
+  applyTheme("algemeen");
+  saveGlobalSettings({ theme: "algemeen" });
+});
+
+santaToggleBtn.addEventListener("click", () => {
+  const nextState = !secretSantaEnabled;
+  secretSantaEnabled = nextState;
+  syncSecretSantaUI();
+  saveGlobalSettings({ secretSantaEnabled: nextState });
+});
+
+generateRoundBtn.addEventListener("click", generateSecretSantaRound);
+testSimBtn.addEventListener("click", runSoloSimulation);
+resetSantaBtn.addEventListener("click", resetSecretSantaMatches);
+claimSantaBtn.addEventListener("click", handleClaimSecretSanta);
+santaDrawCloseBtn.addEventListener("click", closeSantaDrawModal);
+santaDrawModal.addEventListener("click", (e) => {
+  if (e.target === santaDrawModal) closeSantaDrawModal();
+});
+
+addMemberBtn.addEventListener("click", async () => {
+  if (!currentUser || activeEditor !== "jorre") return;
+  const rawName = (newMemberInput.value || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  if (!rawName || rawName.length < 2 || rawName.length > 24) {
+    return alert("Vul een geldige korte naam in (minimaal 2 letters/cijfers).");
+  }
+  if (gezinsleden.includes(rawName)) {
+    return alert("Dit gezinslid staat al in de lijst.");
+  }
+
+  try {
+    await setDoc(doc(db, "members", rawName), {
+      name: rawName,
+      createdAt: Date.now()
+    });
+    newMemberInput.value = "";
+  } catch (err) {
+    console.error("Lid toevoegen mislukt:", err);
+    alert("Kon lid niet toevoegen. Controleer je Firestore rules voor /members.");
+  }
+});
+
+deleteClaimedBtn.addEventListener("click", async () => {
+  if (!currentUser || activeEditor !== "jorre") return;
+  const scope = deleteClaimedScopeSelect.value;
+  const targets = allWishes.filter((w) => {
+    if (!w.claimed) return false;
+    if (scope === "__all__") return true;
+    return String(w.person || "").toLowerCase() === scope;
+  });
+
+  if (targets.length === 0) {
+    deleteClaimedStatus.textContent = "Geen gekochte cadeaus gevonden voor deze selectie.";
+    return;
+  }
+
+  const label = scope === "__all__" ? "alle gezinsleden" : `alleen ${scope}`;
+  if (!confirm(`Weet je zeker dat je ${targets.length} gekocht(e) cadeau(s) voor ${label} wilt verwijderen?`)) {
+    return;
+  }
+
+  deleteClaimedBtn.disabled = true;
+  deleteClaimedStatus.textContent = "Bezig met verwijderen...";
+
+  try {
+    for (const wish of targets) {
+      await deleteDoc(doc(db, "wishes", wish.id));
+    }
+    deleteClaimedStatus.textContent = `${targets.length} gekocht(e) cadeau(s) verwijderd voor ${label}.`;
+  } catch (err) {
+    console.error("Gekochte cadeaus verwijderen mislukt:", err);
+    deleteClaimedStatus.textContent = "Verwijderen mislukt. Controleer je Firestore rules.";
+  } finally {
+    deleteClaimedBtn.disabled = false;
+  }
+});
 
 function updateLoginSubmitState() {
   passSubmitBtn.disabled =
@@ -444,8 +667,8 @@ function openLoginModal(member) {
   pendingMemberForLogin = member;
   isSigningIn = false;
   passTitle.textContent = "Inloggen als " + member;
-  passDesc.textContent = "Vul het wachtwoord in voor " + (MEMBER_EMAILS[member] || member) + ".";
-  emailInput.value = MEMBER_EMAILS[member] || "";
+  passDesc.textContent = "Vul het wachtwoord in voor " + memberEmail(member) + ".";
+  emailInput.value = memberEmail(member);
   passInput.value = "";
   passError.textContent = "";
   updateLoginSubmitState();
@@ -501,46 +724,13 @@ async function submitLoginModal() {
   }
 }
 
-function openSettingsModal() {
-  setSettingsTab("themes");
-  applyTheme(activeTheme);
-  syncSecretSantaUI();
-  settingsModal.classList.add("open");
-}
-
-function closeSettingsModal() {
-  settingsModal.classList.remove("open");
-}
-
-tabThemesBtn.addEventListener("click", () => setSettingsTab("themes"));
-tabSantaBtn.addEventListener("click", () => setSettingsTab("santa"));
-themeKerstBtn.addEventListener("click", () => selectGlobalTheme("kerst"));
-themeSinterklaasBtn.addEventListener("click", () => selectGlobalTheme("sinterklaas"));
-santaToggleBtn.addEventListener("click", toggleSecretSanta);
-resetSantaBtn.addEventListener("click", resetSecretSantaMatches);
-claimSantaBtn.addEventListener("click", handleClaimSecretSanta);
-santaDrawCloseBtn.addEventListener("click", closeSantaDrawModal);
-santaDrawModal.addEventListener("click", (e) => {
-  if (e.target === santaDrawModal) closeSantaDrawModal();
-});
-settingsCloseBtn.addEventListener("click", closeSettingsModal);
-settingsModal.addEventListener("click", (e) => {
-  if (e.target === settingsModal) closeSettingsModal();
-});
-
 function renderNameButtons() {
-  nameBar.innerHTML = GEZINSLEDEN.map((member) => {
-    const isActive = activeEditor === member;
-    return (
-      '<button type="button" class="name-btn' +
-      (isActive ? " active" : "") +
-      '" data-member="' +
-      member +
-      '">' +
-      member +
-      "</button>"
-    );
-  }).join("");
+  nameBar.innerHTML = gezinsleden
+    .map((member) => {
+      const isActive = activeEditor === member;
+      return `<button type="button" class="name-btn${isActive ? " active" : ""}" data-member="${escapeHtml(member)}">${escapeHtml(member)}</button>`;
+    })
+    .join("");
 
   nameBar.querySelectorAll(".name-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -555,25 +745,31 @@ function syncEditorUI() {
   renderNameButtons();
   applyTheme(activeTheme);
   syncSecretSantaUI();
+  renderAdminMembers();
 
-  if (currentUser && activeEditor) {
-    lockBtn.style.display = "inline-block";
-    formBox.style.display = "grid";
-    formInfo.textContent = "Ingelogd als " + activeEditor + " (" + currentUser.email + ").";
+  const loggedIn = Boolean(currentUser && activeEditor);
+  lockBtn.style.display = currentUser ? "inline-block" : "none";
+  openAdminPageBtn.style.display = loggedIn && activeEditor === "jorre" ? "inline-block" : "none";
+  toolbarBox.classList.toggle("open", loggedIn && !isAdminPageOpen);
+  formBox.classList.toggle("open", loggedIn && !isAdminPageOpen);
+
+  if (!loggedIn || activeEditor !== "jorre") {
+    isAdminPageOpen = false;
+    adminPage.classList.remove("open");
+    openAdminPageBtn.classList.remove("active-view");
+  }
+
+  if (loggedIn) {
+    formInfo.textContent = `Ingelogd als ${activeEditor} (${currentUser.email}).`;
     personInput.value = activeEditor;
-  } else if (currentUser) {
-    lockBtn.style.display = "inline-block";
-    formBox.style.display = "none";
-    personInput.value = "";
   } else {
-    lockBtn.style.display = "none";
-    formBox.style.display = "none";
+    formInfo.textContent = "";
     personInput.value = "";
   }
 }
 
 lockBtn.addEventListener("click", async () => {
-  closeSettingsModal();
+  setAdminPage(false);
   closeSantaDrawModal();
   try {
     await signOut(auth);
@@ -598,6 +794,63 @@ passModal.addEventListener("click", (e) => {
   if (e.target === passModal) closeLoginModal();
 });
 
+// Cadeau bewerken
+function renderEditStars(val) {
+  editStarsValue = Math.max(1, Math.min(5, Number(val) || 3));
+  document.querySelectorAll("#editStarPicker span").forEach((s) => {
+    s.classList.toggle("active", Number(s.dataset.val) <= editStarsValue);
+  });
+}
+
+document.querySelectorAll("#editStarPicker span").forEach((star) => {
+  star.addEventListener("click", () => renderEditStars(Number(star.dataset.val)));
+});
+
+function openEditWishModal(wish) {
+  editingWishId = wish.id;
+  editNameInput.value = wish.name || "";
+  editImgInput.value = wish.image && wish.image !== FALLBACK_IMG ? wish.image : "";
+  editLinkInput.value = wish.link || "";
+  editHintInput.value = wish.hint || "";
+  renderEditStars(wish.stars || 3);
+  editWishModal.classList.add("open");
+  setTimeout(() => editNameInput.focus(), 40);
+}
+
+function closeEditWishModal() {
+  editingWishId = null;
+  editWishModal.classList.remove("open");
+}
+
+editCancelBtn.addEventListener("click", closeEditWishModal);
+editWishModal.addEventListener("click", (e) => {
+  if (e.target === editWishModal) closeEditWishModal();
+});
+
+editSaveBtn.addEventListener("click", async () => {
+  if (!editingWishId || !currentUser || !activeEditor) return;
+  const name = (editNameInput.value || "").trim();
+  if (!name) return alert("Vul een naam in voor het cadeau.");
+
+  editSaveBtn.disabled = true;
+  try {
+    await updateDoc(doc(db, "wishes", editingWishId), {
+      name,
+      image: normalizeUrl(editImgInput.value) || FALLBACK_IMG,
+      link: normalizeUrl(editLinkInput.value),
+      hint: (editHintInput.value || "").trim().slice(0, 240),
+      stars: editStarsValue
+    });
+    closeEditWishModal();
+  } catch (err) {
+    console.error("Bewerken mislukt:", err);
+    alert("Kon cadeau niet opslaan.");
+  } finally {
+    editSaveBtn.disabled = false;
+  }
+});
+
+// Lightbox
 function openLightbox(src, caption) {
   lightboxImg.src = src;
   lightboxImg.alt = caption || "Cadeau";
@@ -621,7 +874,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (lightbox.classList.contains("open")) closeLightbox();
     if (santaDrawModal.classList.contains("open")) closeSantaDrawModal();
-    if (settingsModal.classList.contains("open")) closeSettingsModal();
+    if (editWishModal.classList.contains("open")) closeEditWishModal();
   }
 });
 
@@ -700,95 +953,133 @@ document.querySelectorAll("#starPicker span").forEach((star) => {
   });
 });
 
-function sortByStarsDesc(wishesList) {
-  return wishesList.slice().sort((a, b) => {
+sortSelect.addEventListener("change", () => {
+  sortMode = sortSelect.value;
+  renderColumns();
+});
+
+hideClaimedCheckbox.addEventListener("change", () => {
+  hideClaimedFilter = hideClaimedCheckbox.checked;
+  renderColumns();
+});
+
+function sortAndFilterWishes(wishesList, isMine) {
+  const filtered = wishesList.filter((w) => {
+    if (hideClaimedFilter && !isMine && w.claimed) return false;
+    return true;
+  });
+
+  return filtered.sort((a, b) => {
     const starsA = Math.max(1, Math.min(5, Number(a.stars) || 3));
     const starsB = Math.max(1, Math.min(5, Number(b.stars) || 3));
-    if (starsB !== starsA) return starsB - starsA;
-    return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+    const timeA = Number(a.createdAt) || 0;
+    const timeB = Number(b.createdAt) || 0;
+
+    if (sortMode === "stars_asc") {
+      return starsA !== starsB ? starsA - starsB : timeB - timeA;
+    }
+    if (sortMode === "newest") {
+      return timeB - timeA;
+    }
+    if (sortMode === "oldest") {
+      return timeA - timeB;
+    }
+    // stars_desc
+    return starsB !== starsA ? starsB - starsA : timeB - timeA;
   });
 }
 
 function renderColumns() {
-  const container = document.getElementById("columnsContainer");
-
-  container.innerHTML = GEZINSLEDEN.map((member) => {
-    const isMine = activeEditor === member;
-    const memberWishes = sortByStarsDesc(
-      allWishes.filter((w) => (w.person || "").toLowerCase() === member)
-    );
-
-    let bodyHtml = !currentUser
-      ? '<div class="empty-msg">Log in via je naam om de lijstjes te bekijken.</div>'
-      : '<div class="empty-msg">Nog geen cadeaus op dit lijstje.</div>';
-
-    if (currentUser && memberWishes.length > 0) {
-      const cards = memberWishes.map((w) => {
-        const showClaimForViewer = !isMine;
-        const claimedClass = showClaimForViewer && w.claimed ? " claimed-other" : "";
-        const starsCount = Math.max(1, Math.min(5, Number(w.stars) || 3));
-        const starText = "★".repeat(starsCount) + "☆".repeat(5 - starsCount);
-        const safeShopUrl = normalizeUrl(w.link);
-        const safeImgUrl = normalizeUrl(w.image) || FALLBACK_IMG;
-        const safeName = escapeHtml(w.name);
-
-        const shopHtml = safeShopUrl
-          ? '<a class="shop-link" href="' + safeShopUrl + '" target="_blank" rel="noopener noreferrer">Bekijk winkel ↗</a>'
-          : "<span></span>";
-        const claimHtml = showClaimForViewer
-          ? '<button class="claim-btn" data-id="' + w.id + '" data-claimed="' + (w.claimed ? "1" : "0") + '">' + (w.claimed ? "✅ Gekocht" : "🎁 Claim cadeau") + "</button>"
-          : "";
-        const delHtml = isMine
-          ? '<button class="del-btn" data-id="' + w.id + '">Verwijder</button>'
-          : "";
-
-        return (
-          '<div class="card' + claimedClass + '">' +
-            '<img class="wish-img" src="' + safeImgUrl + '" alt="' + safeName + '" data-caption="' + safeName + '" />' +
-            '<div class="card-body">' +
-              "<strong>" + safeName + "</strong>" +
-              '<div class="stars">' + starText + "</div>" +
-              '<div class="card-actions">' +
-                shopHtml +
-                '<div class="btn-group">' + claimHtml + delHtml + "</div>" +
-              "</div>" +
-            "</div>" +
-          "</div>"
-        );
-      }).join("");
-
-      bodyHtml = '<div class="card-list">' + cards + "</div>";
-    }
-
-    const mineClass = isMine ? " is-mine" : "";
-    const mineBadge = isMine ? '<span class="mine-tag">Jouw lijst</span>' : "";
-    const jorreGearBtn = member === "jorre" && isMine
-      ? '<button type="button" class="gear-btn" id="jorreSettingsBtn" title="Instellingen" aria-label="Instellingen voor Jorre">⚙️</button>'
-      : "";
-
-    return (
-      '<section class="person-col' + mineClass + '">' +
-        '<div class="col-header">' +
-          '<h2 class="col-title">' + member + "</h2>" +
-          '<div class="col-header-right">' + mineBadge + jorreGearBtn + "</div>" +
-        "</div>" +
-        bodyHtml +
-      "</section>"
-    );
-  }).join("");
-
-  const jorreSettingsBtn = document.getElementById("jorreSettingsBtn");
-  if (jorreSettingsBtn) {
-    jorreSettingsBtn.addEventListener("click", openSettingsModal);
+  if (isAdminPageOpen) {
+    columnsContainer.style.display = "none";
+    return;
   }
+  columnsContainer.style.display = "grid";
 
-  container.querySelectorAll("img.wish-img").forEach((imgEl) => {
+  columnsContainer.innerHTML = gezinsleden
+    .map((member) => {
+      const isMine = activeEditor === member;
+      const memberWishes = sortAndFilterWishes(
+        allWishes.filter((w) => (w.person || "").toLowerCase() === member),
+        isMine
+      );
+
+      let bodyHtml = !currentUser
+        ? '<div class="empty-msg">Log in via je naam om de lijstjes te bekijken.</div>'
+        : '<div class="empty-msg">Nog geen cadeaus op dit lijstje.</div>';
+
+      if (currentUser && memberWishes.length > 0) {
+        const cards = memberWishes
+          .map((w) => {
+            const showClaimForViewer = !isMine;
+            const claimedClass = showClaimForViewer && w.claimed ? " claimed-other" : "";
+            const starsCount = Math.max(1, Math.min(5, Number(w.stars) || 3));
+            const starText = "★".repeat(starsCount) + "☆".repeat(5 - starsCount);
+            const safeShopUrl = normalizeUrl(w.link);
+            const safeImgUrl = normalizeUrl(w.image) || FALLBACK_IMG;
+            const safeName = escapeHtml(w.name);
+
+            // Notities/hints alleen tonen aan anderen, niet aan de eigenaar zelf
+            const hintHtml =
+              !isMine && w.hint
+                ? `<div class="hint-box">💡 Hint: ${escapeHtml(w.hint)}</div>`
+                : "";
+
+            const shopHtml = safeShopUrl
+              ? `<a class="shop-link" href="${safeShopUrl}" target="_blank" rel="noopener noreferrer">Bekijk winkel ↗</a>`
+              : "<span></span>";
+            const claimHtml = showClaimForViewer
+              ? `<button class="claim-btn" data-id="${w.id}" data-claimed="${w.claimed ? "1" : "0"}">${w.claimed ? "✅ Gekocht" : "🎁 Claim cadeau"}</button>`
+              : "";
+            const editHtml = isMine
+              ? `<button class="edit-btn" data-id="${w.id}">Bewerk</button>`
+              : "";
+            const delHtml = isMine
+              ? `<button class="del-btn" data-id="${w.id}">Verwijder</button>`
+              : "";
+
+            return (
+              `<div class="card${claimedClass}">` +
+                `<img class="wish-img" src="${safeImgUrl}" alt="${safeName}" data-caption="${safeName}" />` +
+                `<div class="card-body">` +
+                  `<strong>${safeName}</strong>` +
+                  `<div class="stars">${starText}</div>` +
+                  hintHtml +
+                  `<div class="card-actions">` +
+                    shopHtml +
+                    `<div class="btn-group">${claimHtml}${editHtml}${delHtml}</div>` +
+                  `</div>` +
+                `</div>` +
+              `</div>`
+            );
+          })
+          .join("");
+
+        bodyHtml = `<div class="card-list">${cards}</div>`;
+      }
+
+      const mineClass = isMine ? " is-mine" : "";
+      const mineBadge = isMine ? '<span class="mine-tag">Jouw lijst</span>' : "";
+
+      return (
+        `<section class="person-col${mineClass}">` +
+          `<div class="col-header">` +
+            `<h2 class="col-title">${escapeHtml(member)}</h2>` +
+            `<div class="col-header-right">${mineBadge}</div>` +
+          `</div>` +
+          bodyHtml +
+        `</section>`
+      );
+    })
+    .join("");
+
+  columnsContainer.querySelectorAll("img.wish-img").forEach((imgEl) => {
     imgEl.addEventListener("click", () => {
       openLightbox(imgEl.src, imgEl.dataset.caption);
     });
   });
 
-  container.querySelectorAll(".claim-btn").forEach((btn) => {
+  columnsContainer.querySelectorAll(".claim-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       if (!currentUser) return;
       const id = btn.dataset.id;
@@ -804,7 +1095,14 @@ function renderColumns() {
     });
   });
 
-  container.querySelectorAll(".del-btn").forEach((btn) => {
+  columnsContainer.querySelectorAll(".edit-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const wish = allWishes.find((w) => w.id === btn.dataset.id);
+      if (wish) openEditWishModal(wish);
+    });
+  });
+
+  columnsContainer.querySelectorAll(".del-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       if (!currentUser || !activeEditor) return;
       const id = btn.dataset.id;
@@ -827,6 +1125,7 @@ document.getElementById("addBtn").addEventListener("click", async function () {
   const name = document.getElementById("itemInput").value.trim();
   const image = uploadedImageDataUrl || normalizeUrl(imgInput.value);
   const link = normalizeUrl(document.getElementById("linkInput").value);
+  const hint = (hintInput.value || "").trim().slice(0, 240);
 
   if (!name) {
     return alert("Vul een naam in voor het cadeau.");
@@ -838,9 +1137,10 @@ document.getElementById("addBtn").addEventListener("click", async function () {
   try {
     await addDoc(wishesCollection, {
       person: activeEditor,
-      name: name,
+      name,
       image: image || FALLBACK_IMG,
-      link: link,
+      link,
+      hint,
       stars: selectedStars,
       claimed: false,
       createdAt: Date.now()
@@ -849,6 +1149,7 @@ document.getElementById("addBtn").addEventListener("click", async function () {
     document.getElementById("itemInput").value = "";
     imgInput.value = "";
     document.getElementById("linkInput").value = "";
+    hintInput.value = "";
     resetUploadedImage();
   } catch (err) {
     console.error(err);
@@ -899,10 +1200,11 @@ async function syncLocalStorageToFirestore() {
       if (existingKeys.has(key)) continue;
 
       await addDoc(wishesCollection, {
-        person: person,
-        name: name,
+        person,
+        name,
         image: normalizeUrl(item.image) || FALLBACK_IMG,
         link: normalizeUrl(item.link),
+        hint: String(item.hint || "").trim().slice(0, 240),
         stars: Math.max(1, Math.min(5, Number(item.stars) || 3)),
         claimed: Boolean(item.claimed),
         createdAt: Number(item.createdAt) || Date.now() - i * 1000
@@ -930,10 +1232,33 @@ function stopListeners() {
     unsubscribeMySanta();
     unsubscribeMySanta = null;
   }
+  if (unsubscribeMembers) {
+    unsubscribeMembers();
+    unsubscribeMembers = null;
+  }
 }
 
 function startListeners() {
   stopListeners();
+
+  unsubscribeMembers = onSnapshot(
+    membersCollection,
+    (snapshot) => {
+      if (!snapshot.empty) {
+        const dbMembers = snapshot.docs
+          .map((d) => String((d.data() && d.data().name) || d.id || "").toLowerCase().trim())
+          .filter(Boolean);
+        gezinsleden = dbMembers.length >= 2 ? dbMembers : [...STANDAARD_LEDEN];
+      } else {
+        gezinsleden = [...STANDAARD_LEDEN];
+      }
+      syncEditorUI();
+      renderColumns();
+    },
+    (err) => {
+      console.error("Members-listener fout:", err);
+    }
+  );
 
   const wishesQuery = query(wishesCollection, orderBy("createdAt", "desc"));
   unsubscribeWishes = onSnapshot(
@@ -976,6 +1301,7 @@ function startListeners() {
           mySecretSantaMatch = String(docSnap.data().target).toLowerCase();
         } else {
           mySecretSantaMatch = null;
+          isMatchHidden = false;
         }
         syncSecretSantaUI();
       },
@@ -990,6 +1316,7 @@ onAuthStateChanged(auth, (user) => {
   currentUser = user;
   activeEditor = resolveMemberFromUser(user);
   mySecretSantaMatch = null;
+  isMatchHidden = false;
   syncEditorUI();
 
   if (user) {
@@ -997,6 +1324,7 @@ onAuthStateChanged(auth, (user) => {
     syncLocalStorageToFirestore();
   } else {
     stopListeners();
+    gezinsleden = [...STANDAARD_LEDEN];
     allWishes = [];
     secretSantaEnabled = false;
     applyTheme("kerst");
