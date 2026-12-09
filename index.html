@@ -7,1341 +7,290 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎁</text></svg>">
   <style>
     :root {
-      --bg: #143628;
-      --bg-top: #0b2118;
-      --card: #1e4d3a;
-      --col-bg: rgba(0, 0, 0, 0.25);
-      --accent: #d62828;
-      --gold: #fcbf49;
-      --text: #f8f9fa;
-      --muted: #cde0d8;
+      --bg: #143628; --bg-top: #0b2118; --card: #1e4d3a; --col-bg: rgba(0, 0, 0, 0.25);
+      --accent: #d62828; --gold: #fcbf49; --text: #f8f9fa; --muted: #cde0d8;
     }
     body.theme-sinterklaas {
-      --bg: #4a1118;
-      --bg-top: #26070b;
-      --card: #6e1923;
-      --col-bg: rgba(0, 0, 0, 0.28);
-      --accent: #e63946;
-      --gold: #f4a261;
-      --text: #fff8f0;
-      --muted: #f5d6c6;
+      --bg: #4a1118; --bg-top: #26070b; --card: #6e1923; --col-bg: rgba(0, 0, 0, 0.28);
+      --accent: #e63946; --gold: #f4a261; --text: #fff8f0; --muted: #f5d6c6;
     }
     body.theme-algemeen {
-      --bg: #1f2937;
-      --bg-top: #111827;
-      --card: #2b384c;
-      --col-bg: rgba(0, 0, 0, 0.26);
-      --accent: #3b82f6;
-      --gold: #fbbf24;
-      --text: #f9fafb;
-      --muted: #cbd5e1;
+      --bg: #1e293b; --bg-top: #0f172a; --card: #29384f; --col-bg: rgba(0, 0, 0, 0.26);
+      --accent: #6366f1; --gold: #fbbf24; --text: #f8fafc; --muted: #cbd5e1;
     }
-    * {
-      box-sizing: border-box;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     body {
-      margin: 0;
-      min-height: 100vh;
+      margin: 0; min-height: 100vh; padding: 46px 20px 150px;
       background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 65%);
-      color: var(--text);
-      padding: 46px 20px 150px;
-      position: relative;
-      overflow-x: hidden;
-      transition: background 0.3s ease, color 0.3s ease;
+      color: var(--text); position: relative; overflow-x: hidden; transition: background 0.3s ease, color 0.3s ease;
     }
 
-    /* Twinkling lights (alleen bij kerst) */
-    .lights-wire {
-      position: fixed;
-      top: -10px;
-      left: 0;
-      width: 100%;
-      height: 22px;
-      border-bottom: 2px solid rgba(20, 20, 20, 0.75);
-      pointer-events: none;
-      z-index: 29;
-    }
-    .lights-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 36px;
-      display: flex;
-      justify-content: space-around;
-      align-items: flex-start;
-      pointer-events: none;
-      z-index: 30;
-      overflow: hidden;
-    }
-    body:not(.theme-kerst) .lights-wire,
-    body:not(.theme-kerst) .lights-bar {
-      display: none;
-    }
-    .bulb {
-      width: 11px;
-      height: 17px;
-      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-      margin-top: 10px;
-      position: relative;
-      animation: twinkle 1.8s infinite alternate ease-in-out;
-    }
-    .bulb::before {
-      content: "";
-      position: absolute;
-      top: -4px;
-      left: 3px;
-      width: 5px;
-      height: 5px;
-      background: #222;
-      border-radius: 1px;
-    }
-    .bulb.red {
-      background: #ff4d4d;
-      box-shadow: 0 0 12px 3px rgba(255, 77, 77, 0.75);
-    }
-    .bulb.gold {
-      background: #ffd166;
-      box-shadow: 0 0 12px 3px rgba(255, 209, 102, 0.75);
-      animation-delay: 0.45s;
-    }
-    .bulb.green {
-      background: #06d6a0;
-      box-shadow: 0 0 12px 3px rgba(6, 214, 160, 0.75);
-      animation-delay: 0.9s;
-    }
-    .bulb.blue {
-      background: #4cc9f0;
-      box-shadow: 0 0 12px 3px rgba(76, 201, 240, 0.75);
-      animation-delay: 1.35s;
-    }
-    @keyframes twinkle {
-      0% {
-        opacity: 0.45;
-        transform: scale(0.94);
-      }
-      100% {
-        opacity: 1;
-        transform: scale(1.06);
-      }
-    }
+    /* Sfeereffecten */
+    .lights-wire { position: fixed; top: -10px; left: 0; width: 100%; height: 22px; border-bottom: 2px solid rgba(20, 20, 20, 0.75); pointer-events: none; z-index: 29; }
+    .lights-bar { position: fixed; top: 0; left: 0; width: 100%; height: 36px; display: flex; justify-content: space-around; align-items: flex-start; pointer-events: none; z-index: 30; overflow: hidden; }
+    body:not(.theme-kerst):not(.theme-algemeen) .lights-wire, body:not(.theme-kerst):not(.theme-algemeen) .lights-bar { display: none; }
+    .bulb { width: 11px; height: 17px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; margin-top: 10px; position: relative; animation: twinkle 1.8s infinite alternate ease-in-out; }
+    .bulb::before { content: ""; position: absolute; top: -4px; left: 3px; width: 5px; height: 5px; background: #222; border-radius: 1px; }
+    .bulb.red { background: #ff4d4d; box-shadow: 0 0 12px 3px rgba(255, 77, 77, 0.75); }
+    .bulb.gold { background: #ffd166; box-shadow: 0 0 12px 3px rgba(255, 209, 102, 0.75); animation-delay: 0.45s; }
+    .bulb.green { background: #06d6a0; box-shadow: 0 0 12px 3px rgba(6, 214, 160, 0.75); animation-delay: 0.9s; }
+    .bulb.blue { background: #4cc9f0; box-shadow: 0 0 12px 3px rgba(76, 201, 240, 0.75); animation-delay: 1.35s; }
+    @keyframes twinkle { 0% { opacity: 0.45; transform: scale(0.94); } 100% { opacity: 1; transform: scale(1.06); } }
 
-    /* Falling snow background (Kerst) */
-    .snow-container {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 1;
-      overflow: hidden;
-      display: none;
-    }
-    body.theme-kerst .snow-container {
-      display: block;
-    }
-    .snowflake {
-      position: absolute;
-      top: -12px;
-      background: #ffffff;
-      border-radius: 50%;
-      opacity: 0.85;
-      animation-name: snowfall;
-      animation-timing-function: linear;
-      animation-iteration-count: infinite;
-    }
-    @keyframes snowfall {
-      0% {
-        transform: translateY(-10px) translateX(0px);
-      }
-      50% {
-        transform: translateY(50vh) translateX(16px);
-      }
-      100% {
-        transform: translateY(105vh) translateX(-12px);
-      }
-    }
+    .snow-container, .pepernoten-container, .sparkles-container { position: fixed; inset: 0; pointer-events: none; overflow: hidden; display: none; }
+    .snow-container { z-index: 1; }
+    .pepernoten-container, .sparkles-container { z-index: 2; }
+    body.theme-kerst .snow-container, body.theme-sinterklaas .pepernoten-container, body.theme-algemeen .sparkles-container { display: block; }
+    .snowflake { position: absolute; top: -12px; background: #fff; border-radius: 50%; opacity: 0.85; animation: snowfall linear infinite; }
+    @keyframes snowfall { 0% { transform: translateY(-10px) translateX(0); } 50% { transform: translateY(50vh) translateX(16px); } 100% { transform: translateY(105vh) translateX(-12px); } }
+    .pepernoot { position: absolute; top: -18px; border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%; background: radial-gradient(circle at 30% 30%, #b36c38, #693815); box-shadow: inset -2px -2px 4px rgba(0,0,0,0.38), 0 2px 5px rgba(0,0,0,0.25); animation: pepernootFall linear infinite; }
+    @keyframes pepernootFall { 0% { transform: translateY(-18px) translateX(0) rotate(0deg); } 50% { transform: translateY(50vh) translateX(14px) rotate(270deg); } 100% { transform: translateY(105vh) translateX(-14px) rotate(540deg); } }
+    .sparkle-item { position: absolute; color: var(--gold); text-shadow: 0 0 10px rgba(251, 191, 36, 0.7); animation: sparkleFloat ease-in-out infinite; }
+    @keyframes sparkleFloat { 0%, 100% { opacity: 0.25; transform: translateY(0) scale(0.85) rotate(0deg); } 50% { opacity: 0.95; transform: translateY(-12px) scale(1.15) rotate(20deg); } }
 
-    /* Falling pepernoten (Sinterklaas) */
-    .pepernoten-container {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 2;
-      overflow: hidden;
-      display: none;
-    }
-    body.theme-sinterklaas .pepernoten-container {
-      display: block;
-    }
-    .pepernoot {
-      position: absolute;
-      top: -18px;
-      border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%;
-      background: radial-gradient(circle at 30% 30%, #b36c38, #693815);
-      box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.38), 0 2px 5px rgba(0, 0, 0, 0.25);
-      animation-name: pepernootFall;
-      animation-timing-function: linear;
-      animation-iteration-count: infinite;
-    }
-    @keyframes pepernootFall {
-      0% {
-        transform: translateY(-18px) translateX(0px) rotate(0deg);
-      }
-      50% {
-        transform: translateY(50vh) translateX(14px) rotate(270deg);
-      }
-      100% {
-        transform: translateY(105vh) translateX(-14px) rotate(540deg);
-      }
-    }
+    .sleigh-scene { position: fixed; top: 68px; left: 0; width: 290px; height: 82px; pointer-events: none; z-index: 25; opacity: 0; transform: translateX(-340px); display: none; }
+    body.theme-kerst .sleigh-scene { display: block; }
+    .sleigh-scene.fly-now { animation: sleighFlyby 9s ease-in-out forwards; }
+    .sleigh-svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.45)); animation: sleighGallop 0.8s ease-in-out infinite; }
+    .rudolph-nose { animation: nosePulse 0.7s ease-in-out infinite alternate; }
+    @keyframes sleighFlyby { 0% { opacity: 0; transform: translateX(-340px) translateY(14px) rotate(-2deg); } 10%, 90% { opacity: 1; } 50% { transform: translateX(calc(50vw - 145px)) translateY(-10px) rotate(1deg); } 100% { opacity: 0; transform: translateX(calc(100vw + 80px)) translateY(-22px) rotate(-2deg); } }
+    @keyframes sleighGallop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes nosePulse { 0% { opacity: 0.7; } 100% { opacity: 1; } }
 
-    /* Flying Reindeer & Sleigh (Kerst) */
-    .sleigh-scene {
-      position: fixed;
-      top: 68px;
-      left: 0;
-      width: 290px;
-      height: 82px;
-      pointer-events: none;
-      z-index: 25;
-      opacity: 0;
-      transform: translateX(-340px) translateY(0px);
-      display: none;
-    }
-    body.theme-kerst .sleigh-scene {
-      display: block;
-    }
-    .sleigh-scene.fly-now {
-      animation: sleighFlyby 9s ease-in-out forwards;
-    }
-    .sleigh-svg {
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
-      animation: sleighGallop 0.8s ease-in-out infinite;
-    }
-    .rudolph-nose {
-      animation: nosePulse 0.7s ease-in-out infinite alternate;
-    }
-    @keyframes sleighFlyby {
-      0% {
-        opacity: 0;
-        transform: translateX(-340px) translateY(14px) rotate(-2deg);
-      }
-      10% {
-        opacity: 1;
-      }
-      50% {
-        opacity: 1;
-        transform: translateX(calc(50vw - 145px)) translateY(-10px) rotate(1deg);
-      }
-      90% {
-        opacity: 1;
-      }
-      100% {
-        opacity: 0;
-        transform: translateX(calc(100vw + 80px)) translateY(-22px) rotate(-2deg);
-      }
-    }
-    @keyframes sleighGallop {
-      0%, 100% {
-        transform: translateY(0px);
-      }
-      50% {
-        transform: translateY(-4px);
-      }
-    }
-    @keyframes nosePulse {
-      0% {
-        opacity: 0.7;
-      }
-      100% {
-        opacity: 1;
-      }
-    }
+    .sint-boat-scene { position: fixed; bottom: 16px; left: 0; width: 250px; height: 82px; pointer-events: none; z-index: 22; display: none; }
+    body.theme-sinterklaas .sint-boat-scene { display: block; animation: boatSail 18s linear infinite; }
+    .sint-boat-svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.45)); animation: boatRock 2.4s ease-in-out infinite; }
+    @keyframes boatSail { 0% { transform: translateX(-270px); } 100% { transform: translateX(calc(100vw + 70px)); } }
+    @keyframes boatRock { 0%, 100% { transform: rotate(-1.8deg) translateY(0); } 50% { transform: rotate(1.8deg) translateY(-3px); } }
 
-    /* Sinterklaas boot (Sinterklaas) */
-    .sint-boat-scene {
-      position: fixed;
-      bottom: 16px;
-      left: 0;
-      width: 250px;
-      height: 82px;
-      pointer-events: none;
-      z-index: 22;
-      display: none;
-    }
-    body.theme-sinterklaas .sint-boat-scene {
-      display: block;
-      animation: boatSail 18s linear infinite;
-    }
-    .sint-boat-svg {
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
-      animation: boatRock 2.4s ease-in-out infinite;
-    }
-    @keyframes boatSail {
-      0% {
-        transform: translateX(-270px);
-      }
-      100% {
-        transform: translateX(calc(100vw + 70px));
-      }
-    }
-    @keyframes boatRock {
-      0%, 100% {
-        transform: rotate(-1.8deg) translateY(0px);
-      }
-      50% {
-        transform: rotate(1.8deg) translateY(-3px);
-      }
-    }
+    /* Layout & componenten */
+    .container { max-width: 1500px; margin: 0 auto; position: relative; z-index: 5; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; border-bottom: 2px solid var(--gold); padding-bottom: 15px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.8rem; text-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+    .header-right, .name-bar, .santa-actions, .toolbar-group, .upload-row, .btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .name-btn { background: rgba(255,255,255,0.14); color: var(--text); border: 1px solid rgba(255,255,255,0.22); padding: 7px 13px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; text-transform: capitalize; cursor: pointer; transition: background 0.15s ease, transform 0.15s ease; }
+    .name-btn:hover { background: rgba(255,255,255,0.24); transform: translateY(-1px); }
+    .name-btn.active, .admin-top-btn.active-view { background: var(--gold); color: #111; border-color: var(--gold); }
+    .lock-btn, .admin-top-btn { background: rgba(255,255,255,0.16); color: var(--text); border: 1px solid rgba(255,255,255,0.24); padding: 7px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+    .lock-btn { background: rgba(214,40,40,0.45); }
 
-    .container {
-      max-width: 1500px;
-      margin: 0 auto;
-      position: relative;
-      z-index: 5;
-    }
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 15px;
-      border-bottom: 2px solid var(--gold);
-      padding-bottom: 15px;
-      margin-bottom: 20px;
-    }
-    h1 {
-      margin: 0;
-      font-size: 1.8rem;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-    }
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .name-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .name-btn {
-      background: rgba(255, 255, 255, 0.14);
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      text-transform: capitalize;
-      cursor: pointer;
-      transition: background 0.15s ease, transform 0.15s ease;
-    }
-    .name-btn:hover {
-      background: rgba(255, 255, 255, 0.24);
-      transform: translateY(-1px);
-    }
-    .name-btn.active {
-      background: var(--gold);
-      color: #111;
-      border-color: var(--gold);
-    }
-    .lock-btn, .admin-top-btn {
-      background: rgba(255, 255, 255, 0.16);
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .lock-btn {
-      background: rgba(214, 40, 40, 0.45);
-    }
-    .admin-top-btn.active-view {
-      background: var(--gold);
-      color: #111;
-      border-color: var(--gold);
-    }
+    .santa-banner { background: var(--card); border: 1px solid rgba(252,191,73,0.45); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; display: none; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; box-shadow: 0 8px 22px rgba(0,0,0,0.25); }
+    .santa-banner.open { display: flex; }
+    .santa-copy { display: flex; flex-direction: column; gap: 4px; }
+    .santa-copy span { font-size: 0.88rem; color: var(--muted); }
+    .santa-btn { background: var(--gold); color: #111; border: none; padding: 10px 16px; border-radius: 9px; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+    .santa-match-pill { background: rgba(0,0,0,0.3); border: 1px solid var(--gold); color: var(--gold); padding: 8px 14px; border-radius: 999px; font-size: 0.95rem; font-weight: 700; }
+    .santa-match-pill span { text-transform: capitalize; color: #fff; }
 
-    /* Secret Santa Banner */
-    .santa-banner {
-      background: var(--card);
-      border: 1px solid rgba(252, 191, 73, 0.45);
-      border-radius: 12px;
-      padding: 14px 18px;
-      margin-bottom: 18px;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
-    }
-    .santa-banner.open {
-      display: flex;
-    }
-    .santa-copy {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .santa-copy strong {
-      font-size: 1.02rem;
-    }
-    .santa-copy span {
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-    .santa-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .santa-btn {
-      background: var(--gold);
-      color: #111;
-      border: none;
-      padding: 10px 16px;
-      border-radius: 9px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.15s ease;
-    }
-    .santa-btn:hover:not(:disabled) {
-      transform: translateY(-1px);
-    }
-    .santa-btn:disabled {
-      opacity: 0.65;
-      cursor: wait;
-    }
-    .santa-match-pill {
-      background: rgba(0, 0, 0, 0.3);
-      border: 1px solid var(--gold);
-      color: var(--gold);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 0.95rem;
-      font-weight: 700;
-    }
-    .santa-match-pill span {
-      text-transform: capitalize;
-      color: #ffffff;
-    }
+    .toolbar-box { background: var(--col-bg); border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 12px 16px; margin-bottom: 20px; display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; backdrop-filter: blur(5px); }
+    .toolbar-box.open { display: flex; }
+    .toolbar-group label { font-size: 0.88rem; color: var(--muted); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    select, input, textarea, button.add-btn { padding: 10px 12px; border-radius: 8px; border: none; font-size: 0.95rem; }
+    select { background: rgba(255,255,255,0.95); color: #111; font-weight: 600; cursor: pointer; }
+    input, textarea { background: rgba(255,255,255,0.95); color: #111; width: 100%; }
+    textarea { resize: vertical; min-height: 64px; }
+    input[readonly] { background: rgba(255,255,255,0.78); font-weight: 600; text-transform: capitalize; }
 
-    /* Filter & sort toolbar */
-    .toolbar-box {
-      background: var(--col-bg);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 12px;
-      padding: 12px 16px;
-      margin-bottom: 20px;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      backdrop-filter: blur(5px);
-    }
-    .toolbar-box.open {
-      display: flex;
-    }
-    .toolbar-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .toolbar-group label {
-      font-size: 0.88rem;
-      color: var(--muted);
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-    }
-    select, input, textarea, button.add-btn {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: none;
-      font-size: 0.95rem;
-    }
-    select {
-      background: rgba(255, 255, 255, 0.95);
-      color: #111;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    input, textarea {
-      background: rgba(255, 255, 255, 0.95);
-      color: #111;
-      width: 100%;
-    }
-    textarea {
-      resize: vertical;
-      min-height: 64px;
-    }
-    input[readonly] {
-      background: rgba(255, 255, 255, 0.78);
-      font-weight: 600;
-      text-transform: capitalize;
-    }
+    .form-box { background: var(--card); padding: 18px; border-radius: 12px; display: none; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 24px; border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+    .form-box.open { display: grid; }
+    .form-info { grid-column: 1 / -1; font-size: 0.92rem; color: var(--muted); }
+    .image-field { display: flex; flex-direction: column; gap: 6px; }
+    .upload-btn { background: rgba(255,255,255,0.16); color: var(--text); border: 1px dashed rgba(255,255,255,0.4); padding: 7px 11px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .upload-status { font-size: 0.8rem; color: var(--muted); }
+    .clear-upload-btn { background: rgba(0,0,0,0.25); color: var(--muted); border: none; padding: 4px 8px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; }
+    .star-picker { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.25); padding: 6px 12px; border-radius: 8px; }
+    .star-picker span { font-size: 1.4rem; cursor: pointer; color: #777; }
+    .star-picker span.active { color: var(--gold); }
+    button.add-btn { background: var(--accent); color: #fff; font-weight: bold; cursor: pointer; }
 
-    .form-box {
-      background: var(--card);
-      padding: 18px;
-      border-radius: 12px;
-      display: none;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-      margin-bottom: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    }
-    .form-box.open {
-      display: grid;
-    }
-    .form-info {
-      grid-column: 1 / -1;
-      font-size: 0.92rem;
-      color: var(--muted);
-    }
-    .image-field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .upload-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .upload-btn {
-      background: rgba(255, 255, 255, 0.16);
-      color: var(--text);
-      border: 1px dashed rgba(255, 255, 255, 0.4);
-      padding: 7px 11px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-block;
-    }
-    .upload-status {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .clear-upload-btn {
-      background: rgba(0, 0, 0, 0.25);
-      color: var(--muted);
-      border: none;
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      cursor: pointer;
-    }
-    .star-picker {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(0, 0, 0, 0.25);
-      padding: 6px 12px;
-      border-radius: 8px;
-    }
-    .star-picker span {
-      font-size: 1.4rem;
-      cursor: pointer;
-      color: #777;
-    }
-    .star-picker span.active {
-      color: var(--gold);
-    }
-    button.add-btn {
-      background: var(--accent);
-      color: white;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button.add-btn:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
+    .columns { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 18px; align-items: start; }
+    @media (max-width: 1150px) { .columns { grid-template-columns: repeat(2, minmax(240px, 1fr)); } }
+    @media (max-width: 620px) { .columns { grid-template-columns: 1fr; } }
+    .person-col { background: var(--col-bg); border-radius: 14px; padding: 14px; border: 1px solid rgba(255,255,255,0.16); min-height: 260px; backdrop-filter: blur(5px); box-shadow: 0 8px 20px rgba(0,0,0,0.22); }
+    .person-col.is-mine { border: 2px solid var(--gold); }
+    .col-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.18); padding-bottom: 10px; margin-bottom: 14px; }
+    .col-title { margin: 0; font-size: 1.2rem; text-transform: capitalize; }
+    .mine-tag { background: var(--gold); color: #111; font-size: 0.72rem; font-weight: bold; padding: 3px 8px; border-radius: 999px; }
+    .empty-msg { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 28px 10px; border: 1px dashed rgba(255,255,255,0.24); border-radius: 10px; }
+    .card-list { display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--card); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.12); }
+    .card.claimed-other { opacity: 0.65; }
+    .card img.wish-img { width: 100%; height: 165px; object-fit: cover; background: rgba(0,0,0,0.25); cursor: zoom-in; transition: transform 0.2s ease; }
+    .card img.wish-img:hover { transform: scale(1.02); }
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .stars { color: var(--gold); letter-spacing: 2px; font-size: 1.1rem; }
+    .hint-box { background: rgba(0,0,0,0.24); border-left: 3px solid var(--gold); padding: 7px 10px; border-radius: 6px; font-size: 0.84rem; color: var(--muted); line-height: 1.35; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); }
+    a.shop-link { color: var(--gold); text-decoration: none; font-weight: bold; font-size: 0.9rem; }
+    .claim-btn, .edit-btn, .del-btn { background: rgba(255,255,255,0.15); color: var(--text); border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+    .edit-btn { background: rgba(252,191,73,0.25); color: var(--gold); }
+    .del-btn { background: rgba(214,40,40,0.45); }
 
-    .columns {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(240px, 1fr));
-      gap: 18px;
-      align-items: start;
-    }
-    @media (max-width: 1150px) {
-      .columns {
-        grid-template-columns: repeat(2, minmax(240px, 1fr));
-      }
-    }
+    .admin-page { display: none; background: var(--card); border: 2px solid var(--gold); border-radius: 16px; padding: 22px; margin-bottom: 24px; box-shadow: 0 12px 30px rgba(0,0,0,0.35); }
+    .admin-page.open { display: block; }
+    .admin-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid rgba(255,255,255,0.16); padding-bottom: 14px; margin-bottom: 18px; }
+    .admin-header h2 { margin: 0; font-size: 1.4rem; }
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+    .admin-card { background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .admin-card h3 { margin: 0; font-size: 1.05rem; color: var(--gold); }
+    .admin-card p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+    .member-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .member-chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 999px; font-size: 0.85rem; text-transform: capitalize; }
+    .member-chip button { background: rgba(214,40,40,0.7); color: #fff; border: none; border-radius: 999px; width: 20px; height: 20px; font-size: 0.75rem; cursor: pointer; }
+    .sim-list { background: rgba(0,0,0,0.25); border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; display: flex; flex-direction: column; gap: 6px; }
+    .sim-row { display: flex; justify-content: space-between; text-transform: capitalize; border-bottom: 1px dashed rgba(255,255,255,0.1); padding-bottom: 4px; }
+    .sim-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 60; backdrop-filter: blur(3px); }
+    .modal-backdrop.open { display: flex; }
+    .pass-modal, .santa-modal, .edit-modal { background: var(--card); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 22px; width: 100%; max-width: 430px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 14px 36px rgba(0,0,0,0.5); }
+    .pass-modal h2, .santa-modal h2, .edit-modal h2 { margin: 0; font-size: 1.25rem; text-transform: capitalize; }
+    .pass-modal p, .santa-modal p, .edit-modal p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-group label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .pass-error { color: #ff8a8a; font-size: 0.85rem; min-height: 18px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+    .btn-secondary { background: rgba(255,255,255,0.15); color: var(--text); border: none; padding: 9px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn-primary { background: var(--accent); color: #fff; border: none; padding: 9px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; }
+    .btn-danger { background: rgba(214,40,40,0.78); color: #fff; border: 1px solid rgba(255,138,138,0.35); padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .theme-list { display: flex; flex-direction: column; gap: 8px; }
+    .theme-option-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.25); color: var(--text); border: 1px solid rgba(255,255,255,0.2); padding: 11px 14px; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    .theme-option-btn.active { border-color: var(--gold); background: rgba(252,191,73,0.14); }
+    .theme-badge { background: rgba(252,191,73,0.22); color: var(--gold); font-size: 0.78rem; padding: 3px 9px; border-radius: 999px; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.18); padding: 11px 14px; border-radius: 10px; }
+    .toggle-btn { background: rgba(255,255,255,0.18); color: var(--text); border: 1px solid rgba(255,255,255,0.25); padding: 7px 14px; border-radius: 999px; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+    .toggle-btn.on { background: #2a9d8f; color: #fff; border-color: #2a9d8f; }
+    .santa-stage { background: rgba(0,0,0,0.32); border: 2px solid var(--gold); border-radius: 14px; padding: 24px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .santa-slot-name { font-size: 2rem; font-weight: 800; text-transform: capitalize; color: var(--gold); transition: transform 0.14s ease; }
+    .santa-slot-name.pulse { transform: scale(1.1); }
+    .santa-slot-sub { font-size: 0.85rem; color: var(--muted); }
+
+    .lightbox-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 70; cursor: zoom-out; }
+    .lightbox-backdrop.open { display: flex; }
+    .lightbox-actions { position: fixed; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); z-index: 75; }
+    .lightbox-close { background: rgba(20,54,40,0.92); color: #fff; border: 2px solid var(--gold); border-radius: 999px; padding: 8px 16px; min-height: 44px; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+    .lightbox-content { max-width: 92vw; max-height: 90vh; display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: default; }
+    .lightbox-content img { max-width: 90vw; max-height: 80vh; border-radius: 12px; object-fit: contain; background: rgba(0,0,0,0.35); }
+    .lightbox-caption { font-weight: 600; font-size: 1rem; text-align: center; }
+
+    .snow-ground { position: fixed; bottom: 0; left: 0; width: 100%; height: 36px; background: linear-gradient(180deg, #fff 0%, #dceaf7 100%); border-top-left-radius: 50% 16px; border-top-right-radius: 50% 16px; pointer-events: none; z-index: 15; }
+    body.theme-sinterklaas .snow-ground { background: linear-gradient(180deg, #1f78b4 0%, #0e4a73 100%); }
+    body.theme-algemeen .snow-ground { background: linear-gradient(180deg, #475569 0%, #1e293b 100%); }
+    .decor-tree, .decor-snowman, .decor-gifts, .decor-balloons { position: fixed; bottom: 22px; pointer-events: none; z-index: 20; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.35)); display: none; }
+    .decor-tree { left: 16px; width: 115px; height: 145px; transform-origin: bottom center; animation: gentleSway 4.5s ease-in-out infinite; }
+    .decor-snowman { right: 18px; width: 105px; height: 135px; transform-origin: bottom center; animation: snowmanBob 3.2s ease-in-out infinite; }
+    .decor-gifts { left: 18px; width: 118px; height: 110px; transform-origin: bottom center; animation: gentleSway 3.8s ease-in-out infinite; }
+    .decor-balloons { right: 22px; width: 112px; height: 145px; transform-origin: bottom center; animation: balloonFloat 3.6s ease-in-out infinite; }
+    body.theme-kerst .decor-tree, body.theme-kerst .decor-snowman, body.theme-algemeen .decor-gifts, body.theme-algemeen .decor-balloons { display: block; }
+    @keyframes gentleSway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+    @keyframes snowmanBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px) rotate(1.2deg); } }
+    @keyframes balloonFloat { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-6px) rotate(1.8deg); } }
     @media (max-width: 620px) {
-      .columns {
-        grid-template-columns: 1fr;
-      }
-    }
-    .person-col {
-      background: var(--col-bg);
-      border-radius: 14px;
-      padding: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      min-height: 260px;
-      backdrop-filter: blur(5px);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
-    }
-    .person-col.is-mine {
-      border: 2px solid var(--gold);
-    }
-    .col-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.18);
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-    }
-    .col-header-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .col-title {
-      margin: 0;
-      font-size: 1.2rem;
-      text-transform: capitalize;
-    }
-    .mine-tag {
-      background: var(--gold);
-      color: #111;
-      font-size: 0.72rem;
-      font-weight: bold;
-      padding: 3px 8px;
-      border-radius: 999px;
-    }
-    .empty-msg {
-      color: var(--muted);
-      font-size: 0.9rem;
-      text-align: center;
-      padding: 28px 10px;
-      border: 1px dashed rgba(255, 255, 255, 0.24);
-      border-radius: 10px;
-    }
-    .card-list {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .card {
-      background: var(--card);
-      border-radius: 12px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-    .card.claimed-other {
-      opacity: 0.65;
-    }
-    .card img.wish-img {
-      width: 100%;
-      height: 165px;
-      object-fit: cover;
-      background: rgba(0, 0, 0, 0.25);
-      cursor: zoom-in;
-      transition: transform 0.2s ease;
-    }
-    .card img.wish-img:hover {
-      transform: scale(1.02);
-    }
-    .card-body {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .stars {
-      color: var(--gold);
-      letter-spacing: 2px;
-      font-size: 1.1rem;
-    }
-    .hint-box {
-      background: rgba(0, 0, 0, 0.24);
-      border-left: 3px solid var(--gold);
-      padding: 7px 10px;
-      border-radius: 6px;
-      font-size: 0.84rem;
-      color: var(--muted);
-      line-height: 1.35;
-    }
-    .card-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    a.shop-link {
-      color: var(--gold);
-      text-decoration: none;
-      font-weight: bold;
-      font-size: 0.9rem;
-    }
-    .btn-group {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .claim-btn, .edit-btn, .del-btn {
-      background: rgba(255, 255, 255, 0.15);
-      color: var(--text);
-      border: none;
-      padding: 6px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.8rem;
-      font-weight: 600;
-    }
-    .edit-btn {
-      background: rgba(252, 191, 73, 0.25);
-      color: var(--gold);
-    }
-    .del-btn {
-      background: rgba(214, 40, 40, 0.45);
-    }
-
-    /* Beheerderspagina sectie */
-    .admin-page {
-      display: none;
-      background: var(--card);
-      border: 2px solid var(--gold);
-      border-radius: 16px;
-      padding: 22px;
-      margin-bottom: 24px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-    }
-    .admin-page.open {
-      display: block;
-    }
-    .admin-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-      padding-bottom: 14px;
-      margin-bottom: 18px;
-    }
-    .admin-header h2 {
-      margin: 0;
-      font-size: 1.4rem;
-    }
-    .admin-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 18px;
-    }
-    .admin-card {
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .admin-card h3 {
-      margin: 0;
-      font-size: 1.05rem;
-      color: var(--gold);
-    }
-    .admin-card p {
-      margin: 0;
-      font-size: 0.86rem;
-      color: var(--muted);
-    }
-    .member-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .member-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.14);
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      text-transform: capitalize;
-    }
-    .member-chip button {
-      background: rgba(214, 40, 40, 0.7);
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      width: 20px;
-      height: 20px;
-      font-size: 0.75rem;
-      cursor: pointer;
-      line-height: 1;
-    }
-    .sim-list {
-      background: rgba(0, 0, 0, 0.25);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.88rem;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .sim-row {
-      display: flex;
-      justify-content: space-between;
-      text-transform: capitalize;
-      border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
-      padding-bottom: 4px;
-    }
-    .sim-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
-    /* Modals & Secret Santa Roulette */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 60;
-      backdrop-filter: blur(3px);
-    }
-    .modal-backdrop.open {
-      display: flex;
-    }
-    .pass-modal, .santa-modal, .edit-modal {
-      background: var(--card);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 14px;
-      padding: 22px;
-      width: 100%;
-      max-width: 430px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
-    }
-    .pass-modal h2, .santa-modal h2, .edit-modal h2 {
-      margin: 0;
-      font-size: 1.25rem;
-      text-transform: capitalize;
-    }
-    .pass-modal p, .santa-modal p, .edit-modal p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .field-group label {
-      font-size: 0.82rem;
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .pass-error {
-      color: #ff8a8a;
-      font-size: 0.85rem;
-      min-height: 18px;
-    }
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 4px;
-      flex-wrap: wrap;
-    }
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.15);
-      color: var(--text);
-      border: none;
-      padding: 9px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      padding: 9px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 700;
-    }
-    .btn-primary:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
-    .btn-danger {
-      background: rgba(214, 40, 40, 0.78);
-      color: #fff;
-      border: 1px solid rgba(255, 138, 138, 0.35);
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-danger:disabled {
-      opacity: 0.55;
-      cursor: wait;
-    }
-    .theme-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .theme-option-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: rgba(0, 0, 0, 0.25);
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 11px 14px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .theme-option-btn.active {
-      border-color: var(--gold);
-      background: rgba(252, 191, 73, 0.14);
-    }
-    .theme-badge {
-      background: rgba(252, 191, 73, 0.22);
-      color: var(--gold);
-      font-size: 0.78rem;
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      padding: 11px 14px;
-      border-radius: 10px;
-    }
-    .toggle-btn {
-      background: rgba(255, 255, 255, 0.18);
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .toggle-btn.on {
-      background: #2a9d8f;
-      color: #ffffff;
-      border-color: #2a9d8f;
-    }
-    .santa-stage {
-      background: rgba(0, 0, 0, 0.32);
-      border: 2px solid var(--gold);
-      border-radius: 14px;
-      padding: 24px 16px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-    .santa-slot-name {
-      font-size: 2rem;
-      font-weight: 800;
-      text-transform: capitalize;
-      color: var(--gold);
-      letter-spacing: 0.5px;
-      transition: transform 0.14s ease;
-    }
-    .santa-slot-name.pulse {
-      transform: scale(1.1);
-    }
-    .santa-slot-sub {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .lightbox-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.85);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      z-index: 70;
-      cursor: zoom-out;
-    }
-    .lightbox-backdrop.open {
-      display: flex;
-    }
-    .lightbox-actions {
-      position: fixed;
-      top: max(16px, env(safe-area-inset-top));
-      right: max(16px, env(safe-area-inset-right));
-      display: flex;
-      gap: 10px;
-      z-index: 75;
-    }
-    .lightbox-close {
-      background: rgba(20, 54, 40, 0.92);
-      color: #ffffff;
-      border: 2px solid var(--gold);
-      border-radius: 999px;
-      padding: 8px 16px;
-      min-height: 44px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-    }
-    .lightbox-content {
-      position: relative;
-      max-width: 92vw;
-      max-height: 90vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      cursor: default;
-    }
-    .lightbox-content img {
-      max-width: 90vw;
-      max-height: 80vh;
-      border-radius: 12px;
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
-      object-fit: contain;
-      background: rgba(0, 0, 0, 0.35);
-    }
-    .lightbox-caption {
-      font-weight: 600;
-      font-size: 1rem;
-      text-align: center;
-    }
-
-    /* Bottom ground, tree (bottom-left), snowman (bottom-right) */
-    .snow-ground {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      height: 36px;
-      background: linear-gradient(180deg, #ffffff 0%, #dceaf7 100%);
-      border-top-left-radius: 50% 16px;
-      border-top-right-radius: 50% 16px;
-      box-shadow: 0 -4px 16px rgba(255, 255, 255, 0.25);
-      pointer-events: none;
-      z-index: 15;
-    }
-    body.theme-sinterklaas .snow-ground {
-      background: linear-gradient(180deg, #1f78b4 0%, #0e4a73 100%);
-      box-shadow: 0 -4px 16px rgba(31, 120, 180, 0.35);
-    }
-    body.theme-algemeen .snow-ground {
-      background: linear-gradient(180deg, #374151 0%, #1f2937 100%);
-      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
-    }
-    .decor-tree, .decor-snowman {
-      position: fixed;
-      bottom: 22px;
-      pointer-events: none;
-      z-index: 20;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
-      display: none;
-    }
-    .decor-tree {
-      left: 16px;
-      width: 115px;
-      height: 145px;
-      transform-origin: bottom center;
-      animation: gentleSway 4.5s ease-in-out infinite;
-    }
-    .decor-snowman {
-      right: 18px;
-      width: 105px;
-      height: 135px;
-      transform-origin: bottom center;
-      animation: snowmanBob 3.2s ease-in-out infinite;
-    }
-    body.theme-kerst .decor-tree,
-    body.theme-kerst .decor-snowman {
-      display: block;
-    }
-    @keyframes gentleSway {
-      0%, 100% {
-        transform: rotate(-1.5deg);
-      }
-      50% {
-        transform: rotate(1.5deg);
-      }
-    }
-    @keyframes snowmanBob {
-      0%, 100% {
-        transform: translateY(0px) rotate(0deg);
-      }
-      50% {
-        transform: translateY(-3px) rotate(1.2deg);
-      }
-    }
-    @media (max-width: 620px) {
-      .sleigh-scene {
-        width: 210px;
-        height: 62px;
-        top: 58px;
-      }
-      .sint-boat-scene {
-        width: 195px;
-        height: 64px;
-        bottom: 14px;
-      }
-      .decor-tree {
-        width: 80px;
-        height: 100px;
-        left: 6px;
-      }
-      .decor-snowman {
-        width: 75px;
-        height: 95px;
-        right: 6px;
-      }
+      .sleigh-scene { width: 210px; height: 62px; top: 58px; }
+      .sint-boat-scene { width: 195px; height: 64px; bottom: 14px; }
+      .decor-tree, .decor-gifts { width: 82px; height: 98px; left: 6px; }
+      .decor-snowman, .decor-balloons { width: 78px; height: 100px; right: 6px; }
     }
   </style>
 </head>
 <body class="theme-kerst">
-  <div class="lights-wire"></div>
-  <div class="lights-bar" id="lightsBar"></div>
+  <div class="lights-wire"></div><div class="lights-bar" id="lightsBar"></div>
   <div class="snow-container" id="snowContainer"></div>
   <div class="pepernoten-container" id="pepernotenContainer" aria-hidden="true"></div>
-
-  <!-- Flying Reindeer & Sleigh (Kerst) -->
-  <div class="sleigh-scene" id="sleighScene" aria-hidden="true">
-    <svg class="sleigh-svg" viewBox="0 0 300 85" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="12" cy="56" r="2.2" fill="#ffd166" />
-      <circle cx="26" cy="44" r="1.7" fill="#ffffff" />
-      <circle cx="40" cy="60" r="2.5" fill="#ffd166" />
-      <circle cx="56" cy="48" r="1.6" fill="#4cc9f0" />
-      <line x1="145" y1="52" x2="212" y2="41" stroke="#ffd166" stroke-width="1.5" stroke-dasharray="3 2" />
-      <line x1="212" y1="41" x2="262" y2="33" stroke="#ffd166" stroke-width="1.5" stroke-dasharray="3 2" />
-      <path d="M74 62 Q104 65 138 56 Q148 53 152 44 L145 44 Q141 51 131 53 L84 53 Q77 45 73 46 L78 55 Z" fill="#d62828" />
-      <path d="M82 53 L135 53 L131 44 L88 44 Z" fill="#a4161a" />
-      <rect x="92" y="36" width="12" height="9" rx="1.5" fill="#fcbf49" />
-      <rect x="108" y="34" width="13" height="11" rx="1.5" fill="#06d6a0" />
-      <path d="M68 65 L146 65 Q155 65 158 58" fill="none" stroke="#ffd166" stroke-width="2.5" stroke-linecap="round" />
-      <g transform="translate(182, 34)">
-        <ellipse cx="22" cy="14" rx="13" ry="7" fill="#8d5524" />
-        <path d="M32 10 L40 4 L43 7 L36 14 Z" fill="#8d5524" />
-        <line x1="14" y1="20" x2="11" y2="30" stroke="#6f4119" stroke-width="2.4" stroke-linecap="round" />
-        <line x1="28" y1="20" x2="33" y2="29" stroke="#6f4119" stroke-width="2.4" stroke-linecap="round" />
-        <path d="M38 4 L37 -4 M37 -1 L33 -4 M37 0 L41 -3" stroke="#fcbf49" stroke-width="1.8" stroke-linecap="round" fill="none" />
-        <circle cx="41" cy="5" r="1.4" fill="#111" />
-      </g>
-      <g transform="translate(234, 24)">
-        <ellipse cx="22" cy="15" rx="14" ry="7.5" fill="#a0612a" />
-        <path d="M33 11 L42 5 L45 8 L37 15 Z" fill="#a0612a" />
-        <line x1="14" y1="21" x2="10" y2="32" stroke="#7c481d" stroke-width="2.5" stroke-linecap="round" />
-        <line x1="30" y1="21" x2="36" y2="31" stroke="#7c481d" stroke-width="2.5" stroke-linecap="round" />
-        <path d="M40 5 L39 -4 M39 -1 L35 -4 M39 0 L43 -3" stroke="#fcbf49" stroke-width="1.8" stroke-linecap="round" fill="none" />
-        <circle cx="42" cy="6" r="1.5" fill="#111" />
-        <circle class="rudolph-nose" cx="45.5" cy="8.5" r="3.2" fill="#ff2a2a" />
-      </g>
-    </svg>
-  </div>
-
-  <!-- Sinterklaas Boot (Sinterklaas) -->
-  <div class="sint-boat-scene" id="sintBoatScene" aria-hidden="true">
-    <svg class="sint-boat-svg" viewBox="0 0 260 85" xmlns="http://www.w3.org/2000/svg">
-      <path d="M24 54 L232 54 L208 72 L52 72 Z" fill="#5c3317" stroke="#3b1f0c" stroke-width="2" />
-      <path d="M36 54 L220 54" stroke="#f4a261" stroke-width="3" />
-      <rect x="74" y="35" width="106" height="19" rx="3" fill="#c1121f" />
-      <rect x="86" y="40" width="12" height="8" rx="1.5" fill="#ffd166" />
-      <rect x="108" y="40" width="12" height="8" rx="1.5" fill="#ffd166" />
-      <rect x="130" y="40" width="12" height="8" rx="1.5" fill="#ffd166" />
-      <rect x="152" y="40" width="12" height="8" rx="1.5" fill="#ffd166" />
-      <line x1="122" y1="8" x2="122" y2="35" stroke="#fff8f0" stroke-width="3" />
-      <rect x="124" y="10" width="26" height="5" fill="#ae2012" />
-      <rect x="124" y="15" width="26" height="5" fill="#ffffff" />
-      <rect x="124" y="20" width="26" height="5" fill="#005f73" />
-      <circle cx="192" cy="44" r="6" fill="#ffd6ba" />
-      <path d="M187 40 L192 26 L197 40 Z" fill="#c1121f" />
-      <line x1="189" y1="34" x2="195" y2="34" stroke="#fcbf49" stroke-width="2" />
-      <path d="M187 46 Q192 53 197 46 Z" fill="#ffffff" />
-      <path d="M8 75 Q45 70 82 75 T156 75 T230 75" fill="none" stroke="#90e0ef" stroke-width="2.5" stroke-linecap="round" />
-    </svg>
-  </div>
+  <div class="sparkles-container" id="sparklesContainer" aria-hidden="true"></div>
+  <div class="sleigh-scene" id="sleighScene" aria-hidden="true"></div>
+  <div class="sint-boat-scene" id="sintBoatScene" aria-hidden="true"></div>
 
   <div class="container">
     <header>
       <h1 id="pageTitle">🎄 Familie Verlanglijstje</h1>
       <div class="header-right">
         <div class="name-bar" id="nameBar"></div>
-        <button type="button" class="admin-top-btn" id="openAdminPageBtn" style="display: none;">🛡️ Beheerderspagina</button>
-        <button type="button" class="lock-btn" id="lockBtn" style="display: none;">Uitloggen</button>
+        <button type="button" class="admin-top-btn" id="openAdminPageBtn" style="display:none;">🛡️ Beheerderspagina</button>
+        <button type="button" class="lock-btn" id="lockBtn" style="display:none;">Uitloggen</button>
       </div>
     </header>
 
-    <!-- Beheerderspagina (alleen voor Jorre) -->
     <section class="admin-page" id="adminPage" aria-label="Beheerderspagina">
       <div class="admin-header">
         <h2>🛡️ Beheerderspagina</h2>
         <button type="button" class="btn-secondary" id="closeAdminPageBtn">← Terug naar lijstjes</button>
       </div>
-
       <div class="admin-grid">
-        <!-- Thema's -->
         <div class="admin-card">
           <h3>🎨 Thema (geldt voor iedereen)</h3>
           <p>Schakel tussen Kerst, Sinterklaas of een neutraal algemeen thema.</p>
           <div class="theme-list">
-            <button type="button" class="theme-option-btn" id="themeKerstBtn" data-theme="kerst">
-              <span>🎄 Kerst</span>
-              <span class="theme-badge" id="themeKerstBadge">Actief</span>
-            </button>
-            <button type="button" class="theme-option-btn" id="themeSinterklaasBtn" data-theme="sinterklaas">
-              <span>🎁 Sinterklaas</span>
-              <span class="theme-badge" id="themeSinterklaasBadge" style="display: none;">Actief</span>
-            </button>
-            <button type="button" class="theme-option-btn" id="themeAlgemeenBtn" data-theme="algemeen">
-              <span>✨ Algemeen</span>
-              <span class="theme-badge" id="themeAlgemeenBadge" style="display: none;">Actief</span>
-            </button>
+            <button type="button" class="theme-option-btn" data-theme="kerst"><span>🎄 Kerst</span><span class="theme-badge">Actief</span></button>
+            <button type="button" class="theme-option-btn" data-theme="sinterklaas"><span>🎁 Sinterklaas</span><span class="theme-badge">Actief</span></button>
+            <button type="button" class="theme-option-btn" data-theme="algemeen"><span>✨ Algemeen</span><span class="theme-badge">Actief</span></button>
           </div>
         </div>
 
-        <!-- Secret Santa instellingen & solo test -->
         <div class="admin-card">
           <h3>🎅 Secret Santa & Testloting</h3>
           <p>Elke ronde vormt één gesloten kring: iedereen heeft exact 1 gever en 1 ontvanger.</p>
           <div class="toggle-row">
-            <div>
-              <strong>Secret Santa actief</strong>
-              <div class="santa-slot-sub" id="santaToggleHint">Momenteel uitgeschakeld</div>
-            </div>
+            <div><strong>Secret Santa actief</strong><div class="santa-slot-sub" id="santaToggleHint"></div></div>
             <button type="button" class="toggle-btn" id="santaToggleBtn">Uit</button>
           </div>
-
           <div class="modal-actions">
             <button type="button" class="btn-primary" id="generateRoundBtn">🎲 Genereer 1-op-1 loting</button>
             <button type="button" class="btn-secondary" id="testSimBtn">🧪 Test loting (solo)</button>
             <button type="button" class="btn-danger" id="resetSantaBtn">Reset matches</button>
           </div>
           <div class="santa-slot-sub" id="santaResetHint"></div>
-          <div class="sim-list" id="adminSimOutput" style="display: none;"></div>
+          <div class="sim-list" id="adminSimOutput" style="display:none;"></div>
         </div>
 
-        <!-- Personen toevoegen / verwijderen uit database -->
         <div class="admin-card">
           <h3>👥 Gezinsleden in database</h3>
-          <p>Beheer de lijst met gezinsleden in Firestore (<code>/members</code>). Voor inloggen bestaat ook een Auth-account met <code>naam@wishlist.local</code>.</p>
+          <p>Beheer gezinsleden in Firestore (<code>/members</code>). Voor inloggen bestaat ook een Auth-account met <code>naam@wishlist.local</code>.</p>
           <div class="member-chips" id="adminMembersList"></div>
           <div class="field-group">
             <label for="newMemberInput">Nieuwe naam toevoegen</label>
-            <div style="display: flex; gap: 8px;">
-              <input type="text" id="newMemberInput" placeholder="bijv. opa" />
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="newMemberInput" placeholder="bijv. testpersoon" />
               <button type="button" class="btn-primary" id="addMemberBtn">+ Toevoegen</button>
             </div>
           </div>
         </div>
 
-        <!-- Gekochte cadeaus opschonen -->
         <div class="admin-card">
           <h3>🧹 Gekochte cadeaus verwijderen</h3>
           <p>Verwijder alle cadeaus die op <strong>Gekocht</strong> staan—voor het hele gezin of voor één persoon.</p>
           <div class="field-group">
             <label for="deleteClaimedScopeSelect">Voor wie verwijderen?</label>
-            <select id="deleteClaimedScopeSelect">
-              <option value="__all__">Iedereen (alle gezinsleden)</option>
-            </select>
+            <select id="deleteClaimedScopeSelect"><option value="__all__">Iedereen (alle gezinsleden)</option></select>
           </div>
-          <div class="modal-actions">
-            <button type="button" class="btn-danger" id="deleteClaimedBtn">🗑️ Verwijder gekochte cadeaus</button>
-          </div>
+          <div class="modal-actions"><button type="button" class="btn-danger" id="deleteClaimedBtn">🗑️ Verwijder gekochte cadeaus</button></div>
           <div class="santa-slot-sub" id="deleteClaimedStatus"></div>
         </div>
       </div>
     </section>
 
-    <!-- Secret Santa Bar -->
     <section class="santa-banner" id="santaBanner" aria-label="Secret Santa">
-      <div class="santa-copy">
-        <strong>🎅 Secret Santa</strong>
-        <span id="santaStatusText">Alleen jij ziet wie jij hebt getrokken.</span>
-      </div>
+      <div class="santa-copy"><strong>🎅 Secret Santa</strong><span id="santaStatusText"></span></div>
       <div class="santa-actions">
-        <div class="santa-match-pill" id="santaMatchPill" style="display: none;">
-          Jouw match: <span id="santaMatchPillText"><span id="santaMatchName"></span></span>
-        </div>
-        <button type="button" class="btn-secondary" id="toggleHideMatchBtn" style="display: none;">🙈 Verberg</button>
+        <div class="santa-match-pill" id="santaMatchPill" style="display:none;">Jouw match: <span id="santaMatchPillText"></span></div>
+        <button type="button" class="btn-secondary" id="toggleHideMatchBtn" style="display:none;">🙈 Verberg</button>
         <button type="button" class="santa-btn" id="claimSantaBtn">🎁 Ontvang mijn Secret Santa</button>
       </div>
     </section>
 
-    <!-- Sorteren & Filteren -->
     <section class="toolbar-box" id="toolbarBox" aria-label="Sorteren en filteren">
-      <div class="toolbar-group">
-        <label for="sortSelect">
-          Sorteren op:
-          <select id="sortSelect">
-            <option value="stars_desc">Sterren (hoog naar laag)</option>
-            <option value="stars_asc">Sterren (laag naar hoog)</option>
-            <option value="newest">Nieuwste eerst</option>
-            <option value="oldest">Oudste eerst</option>
-          </select>
-        </label>
-      </div>
-      <div class="toolbar-group">
-        <label>
-          <input type="checkbox" id="hideClaimedCheckbox" style="width: auto;" />
-          Verberg al geclaimde cadeaus
-        </label>
-      </div>
+      <label for="sortSelect">Sorteren op:
+        <select id="sortSelect">
+          <option value="stars_desc">Sterren (hoog naar laag)</option>
+          <option value="stars_asc">Sterren (laag naar hoog)</option>
+          <option value="newest">Nieuwste eerst</option>
+          <option value="oldest">Oudste eerst</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="hideClaimedCheckbox" style="width:auto;" /> Verberg al geclaimde cadeaus</label>
     </section>
 
-    <!-- Cadeau toevoegen -->
     <div class="form-box" id="formBox">
       <div class="form-info" id="formInfo"></div>
       <input type="text" id="personInput" placeholder="Naam" readonly />
@@ -1350,20 +299,16 @@
         <input type="url" id="imgInput" placeholder="Afbeeldingslink (of upload hieronder)" />
         <div class="upload-row">
           <label class="upload-btn" for="imgFileInput">📷 Foto uploaden</label>
-          <input type="file" id="imgFileInput" accept="image/*" style="display: none;" />
+          <input type="file" id="imgFileInput" accept="image/*" style="display:none;" />
           <span class="upload-status" id="uploadStatus">Geen bestand gekozen</span>
-          <button type="button" class="clear-upload-btn" id="clearUploadBtn" style="display: none;">Wis foto</button>
+          <button type="button" class="clear-upload-btn" id="clearUploadBtn" style="display:none;">Wis foto</button>
         </div>
       </div>
       <input type="url" id="linkInput" placeholder="Winkellink (Bol.com, Coolblue, Amazon...)" />
       <input type="text" id="hintInput" placeholder="Notitie/hint (kleur, maat, etc.)" />
       <div class="star-picker" id="starPicker">
         <small>Hoe graag:</small>
-        <span data-val="1" class="active">★</span>
-        <span data-val="2" class="active">★</span>
-        <span data-val="3" class="active">★</span>
-        <span data-val="4">★</span>
-        <span data-val="5">★</span>
+        <span data-val="1" class="active">★</span><span data-val="2" class="active">★</span><span data-val="3" class="active">★</span><span data-val="4">★</span><span data-val="5">★</span>
       </div>
       <button class="add-btn" id="addBtn">+ Toevoegen aan mijn lijst</button>
     </div>
@@ -1371,19 +316,12 @@
     <div class="columns" id="columnsContainer"></div>
   </div>
 
-  <!-- Firebase Auth Login Modal -->
   <div class="modal-backdrop" id="passModal">
     <div class="pass-modal">
       <h2 id="passTitle">Inloggen</h2>
-      <p id="passDesc">Log in met je account om dit lijstje te bewerken.</p>
-      <div class="field-group">
-        <label for="emailInput">E-mailadres</label>
-        <input type="email" id="emailInput" placeholder="naam@wishlist.local" autocomplete="email" />
-      </div>
-      <div class="field-group">
-        <label for="passInput">Wachtwoord</label>
-        <input type="password" id="passInput" placeholder="Wachtwoord..." autocomplete="current-password" />
-      </div>
+      <p id="passDesc"></p>
+      <div class="field-group"><label for="emailInput">E-mailadres</label><input type="email" id="emailInput" autocomplete="email" /></div>
+      <div class="field-group"><label for="passInput">Wachtwoord</label><input type="password" id="passInput" placeholder="Wachtwoord..." autocomplete="current-password" /></div>
       <div class="pass-error" id="passError"></div>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="passCancelBtn">Annuleren</button>
@@ -1392,35 +330,16 @@
     </div>
   </div>
 
-  <!-- Cadeau Bewerken Modal -->
   <div class="modal-backdrop" id="editWishModal" role="dialog" aria-modal="true" aria-label="Cadeau bewerken">
     <div class="edit-modal">
       <h2>✏️ Cadeau bewerken</h2>
-      <div class="field-group">
-        <label for="editNameInput">Naam van het cadeau</label>
-        <input type="text" id="editNameInput" required />
-      </div>
-      <div class="field-group">
-        <label for="editImgInput">Afbeeldingslink</label>
-        <input type="url" id="editImgInput" />
-      </div>
-      <div class="field-group">
-        <label for="editLinkInput">Winkellink</label>
-        <input type="url" id="editLinkInput" />
-      </div>
-      <div class="field-group">
-        <label for="editHintInput">Notitie / hint (alleen zichtbaar voor anderen)</label>
-        <textarea id="editHintInput" placeholder="Bijv. maat L, liefst zwart of geen tweedehands..."></textarea>
-      </div>
+      <div class="field-group"><label for="editNameInput">Naam van het cadeau</label><input type="text" id="editNameInput" required /></div>
+      <div class="field-group"><label for="editImgInput">Afbeeldingslink</label><input type="url" id="editImgInput" /></div>
+      <div class="field-group"><label for="editLinkInput">Winkellink</label><input type="url" id="editLinkInput" /></div>
+      <div class="field-group"><label for="editHintInput">Notitie / hint</label><textarea id="editHintInput"></textarea></div>
       <div class="field-group">
         <label>Hoe graag</label>
-        <div class="star-picker" id="editStarPicker">
-          <span data-val="1">★</span>
-          <span data-val="2">★</span>
-          <span data-val="3">★</span>
-          <span data-val="4">★</span>
-          <span data-val="5">★</span>
-        </div>
+        <div class="star-picker" id="editStarPicker"><span data-val="1">★</span><span data-val="2">★</span><span data-val="3">★</span><span data-val="4">★</span><span data-val="5">★</span></div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="editCancelBtn">Annuleren</button>
@@ -1429,75 +348,24 @@
     </div>
   </div>
 
-  <!-- Secret Santa Draw Animation Modal -->
   <div class="modal-backdrop" id="santaDrawModal" role="dialog" aria-modal="true" aria-label="Secret Santa trekking">
     <div class="santa-modal">
       <h2>🎅 Jouw Secret Santa</h2>
-      <p id="santaDrawDesc">We verdelen de namen willekeurig. Niemand anders kan zien wie jij krijgt.</p>
-      <div class="santa-stage">
-        <div class="santa-slot-name" id="santaSlotName">...</div>
-        <div class="santa-slot-sub" id="santaSlotSub">Bezig met trekken...</div>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn-primary" id="santaDrawCloseBtn" disabled>Sluiten</button>
-      </div>
+      <p id="santaDrawDesc"></p>
+      <div class="santa-stage"><div class="santa-slot-name" id="santaSlotName">...</div><div class="santa-slot-sub" id="santaSlotSub"></div></div>
+      <div class="modal-actions"><button type="button" class="btn-primary" id="santaDrawCloseBtn" disabled>Sluiten</button></div>
     </div>
   </div>
 
-  <!-- Image Lightbox -->
   <div class="lightbox-backdrop" id="lightbox" role="dialog" aria-modal="true" aria-label="Vergrote afbeelding">
-    <div class="lightbox-actions">
-      <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Sluit vergrote afbeelding">
-        ✕ Sluiten
-      </button>
-    </div>
-    <div class="lightbox-content" id="lightboxContent">
-      <img id="lightboxImg" src="" alt="" />
-      <div class="lightbox-caption" id="lightboxCaption"></div>
-    </div>
+    <div class="lightbox-actions"><button type="button" class="lightbox-close" id="lightboxClose">✕ Sluiten</button></div>
+    <div class="lightbox-content" id="lightboxContent"><img id="lightboxImg" src="" alt="" /><div class="lightbox-caption" id="lightboxCaption"></div></div>
   </div>
 
-  <!-- Christmas Tree Bottom-Left -->
-  <svg class="decor-tree" viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
-    <rect x="50" y="122" width="20" height="24" rx="3" fill="#5c3a21" />
-    <polygon points="60,12 18,62 102,62" fill="#1b5e20" />
-    <polygon points="60,36 12,92 108,92" fill="#237028" />
-    <polygon points="60,62 6,125 114,125" fill="#2e7d32" />
-    <polygon points="60,2 63,10 72,10 65,15 67,23 60,18 53,23 55,15 48,10 57,10" fill="#ffd166" />
-    <circle cx="48" cy="48" r="4.5" fill="#ff4d4d" />
-    <circle cx="72" cy="52" r="4.5" fill="#ffd166" />
-    <circle cx="38" cy="78" r="5" fill="#4cc9f0" />
-    <circle cx="62" cy="74" r="5" fill="#ff4d4d" />
-    <circle cx="82" cy="82" r="5" fill="#ffd166" />
-    <circle cx="30" cy="110" r="5.5" fill="#ffd166" />
-    <circle cx="54" cy="106" r="5.5" fill="#4cc9f0" />
-    <circle cx="78" cy="112" r="5.5" fill="#ff4d4d" />
-    <circle cx="94" cy="116" r="4.5" fill="#ffd166" />
-  </svg>
-
-  <!-- Snowman Bottom-Right -->
-  <svg class="decor-snowman" viewBox="0 0 110 140" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="55" cy="104" r="30" fill="#ffffff" stroke="#d8e6f3" stroke-width="2" />
-    <circle cx="55" cy="64" r="22" fill="#ffffff" stroke="#d8e6f3" stroke-width="2" />
-    <circle cx="55" cy="34" r="15" fill="#ffffff" stroke="#d8e6f3" stroke-width="2" />
-    <line x1="34" y1="62" x2="10" y2="46" stroke="#5c3a21" stroke-width="3" stroke-linecap="round" />
-    <line x1="76" y1="62" x2="100" y2="46" stroke="#5c3a21" stroke-width="3" stroke-linecap="round" />
-    <rect x="37" y="18" width="36" height="4" rx="2" fill="#222222" />
-    <rect x="43" y="4" width="24" height="15" rx="2" fill="#222222" />
-    <rect x="43" y="14" width="24" height="3" fill="#d62828" />
-    <circle cx="50" cy="31" r="2" fill="#222222" />
-    <circle cx="60" cy="31" r="2" fill="#222222" />
-    <polygon points="55,34 68,37 55,39" fill="#ff7b00" />
-    <rect x="41" y="46" width="28" height="6" rx="3" fill="#d62828" />
-    <rect x="61" y="50" width="7" height="18" rx="2" fill="#d62828" />
-    <circle cx="55" cy="62" r="2.5" fill="#222222" />
-    <circle cx="55" cy="72" r="2.5" fill="#222222" />
-    <circle cx="55" cy="96" r="2.8" fill="#222222" />
-    <circle cx="55" cy="108" r="2.8" fill="#222222" />
-  </svg>
-
+  <div id="decorSlotLeft" aria-hidden="true"></div>
+  <div id="decorSlotRight" aria-hidden="true"></div>
   <div class="snow-ground"></div>
 
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>
