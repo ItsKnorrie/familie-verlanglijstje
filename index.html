@@ -70,9 +70,10 @@
     .header-right, .name-bar, .santa-actions, .toolbar-group, .upload-row, .btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .name-btn { background: rgba(255,255,255,0.14); color: var(--text); border: 1px solid rgba(255,255,255,0.22); padding: 7px 13px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; text-transform: capitalize; cursor: pointer; transition: background 0.15s ease, transform 0.15s ease; }
     .name-btn:hover { background: rgba(255,255,255,0.24); transform: translateY(-1px); }
-    .name-btn.active, .admin-top-btn.active-view { background: var(--gold); color: #111; border-color: var(--gold); }
     .lock-btn, .admin-top-btn { background: rgba(255,255,255,0.16); color: var(--text); border: 1px solid rgba(255,255,255,0.24); padding: 7px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
     .lock-btn { background: rgba(214,40,40,0.45); }
+    /* Staat na basisregels zodat actieve styling altijd wint */
+    .name-btn.active, .admin-top-btn.active-view { background: var(--gold); color: #111; border-color: var(--gold); }
 
     .santa-banner { background: var(--card); border: 1px solid rgba(252,191,73,0.45); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; display: none; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; box-shadow: 0 8px 22px rgba(0,0,0,0.25); }
     .santa-banner.open { display: flex; }
@@ -366,6 +367,6 @@
   <div id="decorSlotRight" aria-hidden="true"></div>
   <div class="snow-ground"></div>
 
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>
