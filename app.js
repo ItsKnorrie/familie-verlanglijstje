@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mountAllDecor } from "./decor.js?v=8";
+import { mountAllDecor } from "./decor.js?v=9";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDz6Fd42QHT6dTX1vEmz32JJ7swB4VckRU",
@@ -52,6 +52,17 @@ function updateStarPicker(containerSelector, val) {
   document.querySelectorAll(`${containerSelector} span`).forEach((s) => {
     s.classList.toggle("active", Number(s.dataset.val) <= val);
   });
+}
+
+function setAdminPage(open) {
+  const canOpenAdmin = Boolean(currentUser && activeEditor === "jorre");
+  isAdminPageOpen = Boolean(open && canOpenAdmin);
+  $("adminPage").classList.toggle("open", isAdminPageOpen);
+  $("openAdminPageBtn").classList.toggle("active-view", isAdminPageOpen);
+  $("toolbarBox").classList.toggle("open", Boolean(currentUser && activeEditor) && !isAdminPageOpen);
+  $("formBox").classList.toggle("open", Boolean(currentUser && activeEditor) && !isAdminPageOpen);
+  syncSecretSantaUI();
+  renderColumns();
 }
 
 function initEffects() {
@@ -211,15 +222,14 @@ function syncEditorUI() {
   );
 
   const loggedIn = Boolean(currentUser && activeEditor);
+  const canOpenAdmin = Boolean(loggedIn && activeEditor === "jorre");
   $("lockBtn").style.display = currentUser ? "inline-block" : "none";
-  $("openAdminPageBtn").style.display = loggedIn && activeEditor === "jorre" ? "inline-block" : "none";
+  $("openAdminPageBtn").style.display = canOpenAdmin ? "inline-block" : "none";
+  if (!canOpenAdmin) isAdminPageOpen = false;
+  $("adminPage").classList.toggle("open", isAdminPageOpen);
+  $("openAdminPageBtn").classList.toggle("active-view", isAdminPageOpen);
   $("toolbarBox").classList.toggle("open", loggedIn && !isAdminPageOpen);
   $("formBox").classList.toggle("open", loggedIn && !isAdminPageOpen);
-  if (!loggedIn || activeEditor !== "jorre") {
-    isAdminPageOpen = false;
-    $("adminPage").classList.remove("open");
-    $("openAdminPageBtn").classList.remove("active-view");
-  }
   $("formInfo").textContent = loggedIn ? `Ingelogd als ${activeEditor} (${currentUser.email}).` : "";
   $("personInput").value = loggedIn ? activeEditor : "";
 
@@ -426,8 +436,8 @@ function startListeners() {
 }
 
 // Event-koppelingen
-$("openAdminPageBtn").addEventListener("click", () => { isAdminPageOpen = !isAdminPageOpen; syncEditorUI(); renderColumns(); });
-$("closeAdminPageBtn").addEventListener("click", () => { isAdminPageOpen = false; syncEditorUI(); renderColumns(); });
+$("openAdminPageBtn").addEventListener("click", () => setAdminPage(!isAdminPageOpen));
+$("closeAdminPageBtn").addEventListener("click", () => setAdminPage(false));
 document.querySelectorAll(".theme-option-btn").forEach((b) => b.addEventListener("click", () => { applyTheme(b.dataset.theme); updateGlobalSettings({ theme: b.dataset.theme }); }));
 $("santaToggleBtn").addEventListener("click", () => { secretSantaEnabled = !secretSantaEnabled; syncSecretSantaUI(); updateGlobalSettings({ secretSantaEnabled }); });
 
@@ -504,7 +514,7 @@ $("deleteClaimedBtn").addEventListener("click", async () => {
   finally { $("deleteClaimedBtn").disabled = false; }
 });
 
-$("lockBtn").addEventListener("click", () => { isAdminPageOpen = false; $("santaDrawModal").classList.remove("open"); signOut(auth); });
+$("lockBtn").addEventListener("click", () => { setAdminPage(false); $("santaDrawModal").classList.remove("open"); signOut(auth); });
 $("passCancelBtn").addEventListener("click", closeLoginModal);
 $("passSubmitBtn").addEventListener("click", submitLoginModal);
 ["emailInput", "passInput"].forEach((id) => {
