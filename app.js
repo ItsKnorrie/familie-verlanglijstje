@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mountAllDecor } from "./decor.js?v=11";
+import { mountAllDecor } from "./decor.js?v=12";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDz6Fd42QHT6dTX1vEmz32JJ7swB4VckRU",
@@ -35,10 +35,11 @@ let isBusy = false, editingWishId = null, editStarsValue = 3, isSigningIn = fals
 let selectedStars = 3, uploadedImageDataUrl = "", allWishes = [];
 let listeners = [];
 
-// Kerst Namenrad, confetti & achtergrondmuziek state
+// Kerst Namenrad, confetti, openhaard & achtergrondmuziek state
 let audioCtx = null;
 let bgAudio = null;
 let musicMuted = localStorage.getItem(MUSIC_MUTE_KEY) === "1";
+let menuOpen = false;
 let wheelAngle = 0;
 let wheelSpinning = false;
 let drawnNames = new Set();
@@ -64,6 +65,13 @@ function updateStarPicker(containerSelector, val) {
   document.querySelectorAll(`${containerSelector} span`).forEach((s) => {
     s.classList.toggle("active", Number(s.dataset.val) <= val);
   });
+}
+
+function setMenuOpen(open) {
+  menuOpen = Boolean(open);
+  $("menuDropdown").classList.toggle("open", menuOpen);
+  $("menuToggleBtn").classList.toggle("open", menuOpen);
+  $("menuToggleBtn").setAttribute("aria-expanded", menuOpen ? "true" : "false");
 }
 
 function getAudioCtx() {
@@ -131,11 +139,34 @@ function scheduleNextCarolNote() {
 
 function syncMusicUI() {
   const show = Boolean(currentUser && activeTheme === "kerst");
-  $("musicMuteBtn").style.display = show ? "inline-block" : "none";
+  $("christmasMenuWrap").style.display = show ? "inline-flex" : "none";
+  if (!show) setMenuOpen(false);
   $("musicMuteBtn").classList.toggle("muted", musicMuted);
   $("musicMuteBtn").textContent = musicMuted ? "🔇 Kerstmuziek uit" : "🔊 Kerstmuziek aan";
   if (show && !musicMuted) scheduleNextCarolNote();
   else stopChristmasMusic();
+}
+
+function initFireplaceEmbers() {
+  $("embersLayer").innerHTML = Array.from({ length: 26 }, (_, i) =>
+    `<span class="ember" style="left:${18 + ((i * 19) % 64)}%;width:${3 + (i % 4)}px;height:${3 + (i % 4)}px;animation-duration:${(3.2 + (i % 5) * 0.9).toFixed(1)}s;animation-delay:${(-(i % 7) * 0.6).toFixed(1)}s;"></span>`
+  ).join("");
+}
+
+function openFireplace() {
+  if (!currentUser || activeTheme !== "kerst") return;
+  setMenuOpen(false);
+  $("fireplaceModal").classList.add("open");
+  if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+}
+
+function closeFireplace() {
+  $("fireplaceModal").classList.remove("open");
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
 }
 
 function launchConfetti() {
@@ -308,7 +339,7 @@ function spinWheel() {
 
 function syncWheelButton() {
   const show = Boolean(currentUser && activeEditor && activeTheme === "kerst" && !isAdminPageOpen);
-  $("openWheelBtn").style.display = show ? "inline-block" : "none";
+  $("openWheelBtn").style.display = show ? "flex" : "none";
   if (!show && !wheelSpinning) $("wheelModal").classList.remove("open");
 }
 
@@ -326,6 +357,7 @@ function setAdminPage(open) {
 
 function initEffects() {
   mountAllDecor();
+  initFireplaceEmbers();
   const colors = ["red", "gold", "green", "blue"];
   $("lightsBar").innerHTML = Array.from({ length: Math.max(20, Math.floor(window.innerWidth / 45)) }, (_, i) =>
     `<span class="bulb ${colors[i % colors.length]}"></span>`).join("");
@@ -369,6 +401,7 @@ function applyTheme(theme) {
     btn.querySelector(".theme-badge").style.display = isAct ? "inline-block" : "none";
     btn.disabled = !canEdit;
   });
+  if (activeTheme !== "kerst") closeFireplace();
   syncWheelButton();
   syncMusicUI();
 }
@@ -701,13 +734,23 @@ function startListeners() {
 }
 
 // Event-koppelingen
+$("menuToggleBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  setMenuOpen(!menuOpen);
+});
+document.addEventListener("click", (e) => {
+  if (menuOpen && !$("christmasMenuWrap").contains(e.target)) setMenuOpen(false);
+});
+
 $("musicMuteBtn").addEventListener("click", () => {
   musicMuted = !musicMuted;
   localStorage.setItem(MUSIC_MUTE_KEY, musicMuted ? "1" : "0");
   syncMusicUI();
+  setMenuOpen(false);
 });
 
 $("openWheelBtn").addEventListener("click", () => {
+  setMenuOpen(false);
   $("wheelWinner").textContent = "";
   $("wheelStatus").textContent = "Druk op Spatie (of klik Draai) om te rollen.";
   drawWheel();
@@ -725,7 +768,10 @@ $("resetWheelBtn").addEventListener("click", () => {
   drawWheel();
 });
 
-$("openAdminPageBtn").addEventListener("click", () => setAdminPage(!isAdminPageOpen));
+$("openFireplaceBtn").addEventListener("click", openFireplace);
+$("closeFireplaceBtn").addEventListener("click", closeFireplace);
+
+$("openAdminPageBtn").addEventListener("click", () => { setMenuOpen(false); setAdminPage(!isAdminPageOpen); });
 $("closeAdminPageBtn").addEventListener("click", () => setAdminPage(false));
 document.querySelectorAll(".theme-option-btn").forEach((b) => b.addEventListener("click", () => { applyTheme(b.dataset.theme); updateGlobalSettings({ theme: b.dataset.theme }); }));
 $("santaToggleBtn").addEventListener("click", () => { secretSantaEnabled = !secretSantaEnabled; syncSecretSantaUI(); updateGlobalSettings({ secretSantaEnabled }); });
@@ -803,7 +849,7 @@ $("deleteClaimedBtn").addEventListener("click", async () => {
   finally { $("deleteClaimedBtn").disabled = false; }
 });
 
-$("lockBtn").addEventListener("click", () => { stopChristmasMusic(); setAdminPage(false); $("santaDrawModal").classList.remove("open"); signOut(auth); });
+$("lockBtn").addEventListener("click", () => { stopChristmasMusic(); closeFireplace(); setMenuOpen(false); setAdminPage(false); $("santaDrawModal").classList.remove("open"); signOut(auth); });
 $("passCancelBtn").addEventListener("click", closeLoginModal);
 $("passSubmitBtn").addEventListener("click", submitLoginModal);
 ["emailInput", "passInput"].forEach((id) => {
@@ -839,6 +885,8 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (e.key === "Escape") {
+    setMenuOpen(false);
+    closeFireplace();
     $("lightbox").classList.remove("open");
     $("santaDrawModal").classList.remove("open");
     $("editWishModal").classList.remove("open");
@@ -912,6 +960,7 @@ onAuthStateChanged(auth, (user) => {
   if (user) { startListeners(); syncLocalStorage(); }
   else {
     stopChristmasMusic();
+    closeFireplace();
     listeners.forEach((fn) => fn()); listeners = []; gezinsleden = [...STANDAARD_LEDEN]; allWishes = []; secretSantaEnabled = false; applyTheme("kerst"); renderColumns();
   }
 });
