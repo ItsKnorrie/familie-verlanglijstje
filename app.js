@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mountAllDecor } from "./decor.js?v=14";
+import { mountAllDecor } from "./decor.js?v=15";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDz6Fd42QHT6dTX1vEmz32JJ7swB4VckRU",
@@ -26,10 +26,10 @@ const MIGRATED_FLAG_KEY = "familie_verlanglijstje_migrated_v1";
 const MUSIC_MUTE_KEY = "familie_verlanglijstje_music_muted_v1";
 const MUSIC_VOLUME_KEY = "familie_verlanglijstje_music_volume_v1";
 const DEFAULT_MUSIC_FILE = "./kerstmuziek.mp3";
-const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
 const DEFAULT_FIRE_FILE = "./vuur.mp3";
 const FIRE_VOLUME = 0.35;
 const FIREPLACE_MUSIC_CAP = 0.03;
+const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
 
 let gezinsleden = [...STANDAARD_LEDEN];
 let currentUser = null, activeEditor = null, activeTheme = "kerst";
@@ -39,7 +39,7 @@ let isBusy = false, editingWishId = null, editStarsValue = 3, isSigningIn = fals
 let selectedStars = 3, uploadedImageDataUrl = "", allWishes = [];
 let listeners = [];
 
-// Kerst Namenrad, confetti, openhaard, knettergeluid & achtergrondmuziek state
+// Kerst Namenrad, confetti, openhaard, vuurgeluid & achtergrondmuziek state
 let audioCtx = null;
 let bgAudio = null;
 let fireAudio = null;
@@ -159,47 +159,13 @@ function stopFireCrackle() {
   }
 }
 
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  source.loop = true;
-
-  const bandpass = ctx.createBiquadFilter();
-  bandpass.type = "bandpass";
-  bandpass.frequency.value = 950;
-  bandpass.Q.value = 0.7;
-
-  const highpass = ctx.createBiquadFilter();
-  highpass.type = "highpass";
-  highpass.frequency.value = 220;
-
-  const masterGain = ctx.createGain();
-  masterGain.gain.value = 0.22;
-
-  source.connect(bandpass);
-  bandpass.connect(highpass);
-  highpass.connect(masterGain);
-  masterGain.connect(ctx.destination);
-  source.start();
-
-  fireAudio = { source, masterGain };
-
-function stopFireCrackle() {
-  if (!fireAudio) return;
-  try {
-    fireAudio.source.stop();
-    fireAudio.source.disconnect();
-    fireAudio.masterGain.disconnect();
-  } catch {}
-  fireAudio = null;
-}
-
 function scheduleNextCarolNote() {
   if (musicMuted || activeTheme !== "kerst" || !currentUser) {
     stopChristmasMusic();
     return;
   }
   const audio = ensureBgAudio();
-  audio.volume = fireplaceActive ? Math.min(musicVolume, 0.08) : musicVolume;
+  audio.volume = fireplaceActive ? Math.min(musicVolume, FIREPLACE_MUSIC_CAP) : musicVolume;
   audio.play().catch(() => {});
 }
 
@@ -213,7 +179,7 @@ function syncMusicUI() {
   $("musicMuteBtn").classList.toggle("muted", musicMuted);
   $("musicMuteBtn").textContent = musicMuted ? "🔇 Kerstmuziek uit" : "🔊 Kerstmuziek aan";
 
-  const targetVol = musicMuted ? 0 : (fireplaceActive ? Math.min(musicVolume, 0.08) : musicVolume);
+  const targetVol = musicMuted ? 0 : (fireplaceActive ? Math.min(musicVolume, FIREPLACE_MUSIC_CAP) : musicVolume);
   if (bgAudio) bgAudio.volume = targetVol;
   if (show && !musicMuted) scheduleNextCarolNote();
   else stopChristmasMusic();
