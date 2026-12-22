@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mountAllDecor } from "./decor.js?v=10";
+import { mountAllDecor } from "./decor.js?v=11";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDz6Fd42QHT6dTX1vEmz32JJ7swB4VckRU",
@@ -23,6 +23,7 @@ const STANDAARD_LEDEN = ["mama", "atse", "jorre", "fenne"];
 const VALID_THEMES = ["kerst", "sinterklaas", "algemeen"];
 const LOCAL_STORAGE_KEY = "familie_verlanglijstje_items_v1";
 const MIGRATED_FLAG_KEY = "familie_verlanglijstje_migrated_v1";
+const MUSIC_MUTE_KEY = "familie_verlanglijstje_music_muted_v1";
 const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
 
 let gezinsleden = [...STANDAARD_LEDEN];
@@ -33,11 +34,26 @@ let isBusy = false, editingWishId = null, editStarsValue = 3, isSigningIn = fals
 let selectedStars = 3, uploadedImageDataUrl = "", allWishes = [];
 let listeners = [];
 
-// Kerst Namenrad state
+// Kerst Namenrad, confetti & achtergrondmuziek state
 let audioCtx = null;
+let musicMuted = localStorage.getItem(MUSIC_MUTE_KEY) === "1";
+let musicTimer = null;
+let musicStep = 0;
 let wheelAngle = 0;
 let wheelSpinning = false;
 let drawnNames = new Set();
+let confettiParticles = [];
+let confettiFrameId = null;
+
+// Jingle Bells (noot-frequentie in Hz, duur in beats)
+const CAROL_NOTES = [
+  [659.25, 1], [659.25, 1], [659.25, 2],
+  [659.25, 1], [659.25, 1], [659.25, 2],
+  [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 4],
+  [698.46, 1], [698.46, 1], [698.46, 1.5], [698.46, 0.5],
+  [698.46, 1], [659.25, 1], [659.25, 1], [659.25, 0.5], [659.25, 0.5],
+  [659.25, 1], [587.33, 1], [587.33, 1], [659.25, 1], [587.33, 2], [783.99, 2]
+];
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => { const d = document.createElement("div"); d.textContent = t || ""; return d.innerHTML; };
@@ -75,29 +91,112 @@ function playTickSound() {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = "triangle";
-  osc.frequency.setValueAtTime(760, ctx.currentTime);
-  gain.gain.setValueAtTime(0.06, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
+  osc.frequency.setValueAtTime(840, ctx.currentTime);
+  gain.gain.setValueAtTime(0.08, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
   osc.connect(gain).connect(ctx.destination);
   osc.start();
-  osc.stop(ctx.currentTime + 0.05);
+  osc.stop(ctx.currentTime + 0.055);
 }
 
 function playWinSound() {
   const ctx = getAudioCtx();
   if (!ctx) return;
-  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+  [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    const t = ctx.currentTime + i * 0.09;
+    const t = ctx.currentTime + i * 0.095;
     osc.type = "sine";
     osc.frequency.setValueAtTime(freq, t);
-    gain.gain.setValueAtTime(0.09, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    gain.gain.setValueAtTime(0.11, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
     osc.connect(gain).connect(ctx.destination);
     osc.start(t);
-    osc.stop(t + 0.3);
+    osc.stop(t + 0.38);
   });
+}
+
+function stopChristmasMusic() {
+  if (musicTimer) {
+    clearTimeout(musicTimer);
+    musicTimer = null;
+  }
+}
+
+function scheduleNextCarolNote() {
+  stopChristmasMusic();
+  if (musicMuted || activeTheme !== "kerst" || !currentUser) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+
+  const [freq, beats] = CAROL_NOTES[musicStep % CAROL_NOTES.length];
+  musicStep += 1;
+  const dur = beats * 0.34;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, ctx.currentTime);
+  gain.gain.setValueAtTime(0.001, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.032, ctx.currentTime + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + dur * 0.92);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime + dur);
+
+  musicTimer = setTimeout(scheduleNextCarolNote, dur * 1000);
+}
+
+function syncMusicUI() {
+  const btn = $("musicMuteBtn");
+  const show = Boolean(currentUser && activeTheme === "kerst");
+  btn.style.display = show ? "inline-block" : "none";
+  btn.classList.toggle("muted", musicMuted);
+  btn.textContent = musicMuted ? "🔇 Kerstmuziek uit" : "🔊 Kerstmuziek aan";
+  if (show && !musicMuted) scheduleNextCarolNote();
+  else stopChristmasMusic();
+}
+
+function launchConfetti() {
+  const canvas = $("confettiCanvas");
+  if (!canvas) return;
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const colors = ["#ff4d4d", "#ffd166", "#06d6a0", "#4cc9f0", "#ffffff", "#f77f00"];
+  confettiParticles = Array.from({ length: 160 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -20 - Math.random() * canvas.height * 0.45,
+    w: 8 + Math.random() * 10,
+    h: 5 + Math.random() * 7,
+    vx: (Math.random() - 0.5) * 4.2,
+    vy: 2.6 + Math.random() * 4.8,
+    rot: Math.random() * Math.PI * 2,
+    vRot: (Math.random() - 0.5) * 0.22,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  }));
+  canvas.classList.add("active");
+
+  if (confettiFrameId) cancelAnimationFrame(confettiFrameId);
+  const ctx = canvas.getContext("2d");
+
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    confettiParticles.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    confettiParticles = confettiParticles.filter((p) => p.y < canvas.height + 30);
+    if (confettiParticles.length) confettiFrameId = requestAnimationFrame(tick);
+    else canvas.classList.remove("active");
+  }
+  confettiFrameId = requestAnimationFrame(tick);
 }
 
 function getListNames() {
@@ -117,8 +216,8 @@ function drawWheel() {
   const ctx = canvas.getContext("2d");
   const names = getListNames();
   const active = names.filter((n) => !drawnNames.has(n));
-  const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 8;
-  const palette = ["#d62828", "#1e6f50", "#b5830a", "#2b5b84", "#8c2d53", "#2d6a4f"];
+  const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 12;
+  const palette = ["#d62828", "#1e6f50", "#c88a04", "#2b5b84", "#8c2d53", "#2d6a4f"];
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!active.length) {
@@ -128,6 +227,7 @@ function drawWheel() {
     ctx.fill();
   } else {
     const slice = (Math.PI * 2) / active.length;
+    const fontSize = active.length > 8 ? 22 : active.length > 5 ? 28 : 34;
     active.forEach((name, i) => {
       const start = wheelAngle + i * slice;
       const end = start + slice;
@@ -137,19 +237,29 @@ function drawWheel() {
       ctx.closePath();
       ctx.fillStyle = palette[i % palette.length];
       ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.35)";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 3;
       ctx.stroke();
 
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(start + slice / 2);
       ctx.fillStyle = "#fff";
-      ctx.font = "bold 15px 'Segoe UI', sans-serif";
+      ctx.font = `900 ${fontSize}px 'Segoe UI', sans-serif`;
       ctx.textAlign = "right";
-      ctx.fillText(name, r - 14, 5);
+      ctx.shadowColor = "rgba(0,0,0,0.6)";
+      ctx.shadowBlur = 6;
+      ctx.fillText(name, r - 24, fontSize * 0.35);
       ctx.restore();
     });
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+    ctx.fillStyle = "#fcbf49";
+    ctx.fill();
+    ctx.strokeStyle = "#111";
+    ctx.lineWidth = 4;
+    ctx.stroke();
   }
 
   $("wheelPool").innerHTML = names
@@ -169,6 +279,7 @@ function spinWheel() {
   wheelSpinning = true;
   $("spinWheelBtn").disabled = true;
   $("wheelWinner").textContent = "";
+  if (!musicMuted) scheduleNextCarolNote();
 
   const slice = (Math.PI * 2) / remaining.length;
   const winnerIdx = Math.floor(Math.random() * remaining.length);
@@ -176,8 +287,8 @@ function spinWheel() {
   const targetCenter = pointerAngle - (winnerIdx + 0.5) * slice;
   const startAngle = wheelAngle;
   const normalizedDelta = ((targetCenter - startAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-  const totalDelta = Math.PI * 2 * 6 + normalizedDelta;
-  const duration = 3600;
+  const totalDelta = Math.PI * 2 * 7 + normalizedDelta;
+  const duration = 4000;
   const startTime = performance.now();
   let lastTickIdx = -1;
 
@@ -201,6 +312,7 @@ function spinWheel() {
     const winner = remaining[winnerIdx];
     drawnNames.add(winner);
     playWinSound();
+    launchConfetti();
     $("wheelWinner").textContent = `🎄 ${winner}!`;
     $("wheelStatus").textContent = getRemainingNames().length
       ? `${getRemainingNames().length} naam/namen over in deze ronde.`
@@ -277,6 +389,7 @@ function applyTheme(theme) {
     btn.disabled = !canEdit;
   });
   syncWheelButton();
+  syncMusicUI();
 }
 
 function renderAdminMembers() {
@@ -403,6 +516,7 @@ function syncEditorUI() {
   applyTheme(activeTheme);
   syncSecretSantaUI();
   syncWheelButton();
+  syncMusicUI();
   renderAdminMembers();
 }
 
@@ -606,11 +720,18 @@ function startListeners() {
 }
 
 // Event-koppelingen
+$("musicMuteBtn").addEventListener("click", () => {
+  musicMuted = !musicMuted;
+  localStorage.setItem(MUSIC_MUTE_KEY, musicMuted ? "1" : "0");
+  syncMusicUI();
+});
+
 $("openWheelBtn").addEventListener("click", () => {
   $("wheelWinner").textContent = "";
   $("wheelStatus").textContent = "Druk op Spatie (of klik Draai) om te rollen.";
   drawWheel();
   $("wheelModal").classList.add("open");
+  if (!musicMuted) scheduleNextCarolNote();
 });
 $("closeWheelBtn").addEventListener("click", () => { if (!wheelSpinning) $("wheelModal").classList.remove("open"); });
 $("wheelModal").addEventListener("click", (e) => { if (e.target === $("wheelModal") && !wheelSpinning) $("wheelModal").classList.remove("open"); });
@@ -701,7 +822,7 @@ $("deleteClaimedBtn").addEventListener("click", async () => {
   finally { $("deleteClaimedBtn").disabled = false; }
 });
 
-$("lockBtn").addEventListener("click", () => { setAdminPage(false); $("santaDrawModal").classList.remove("open"); signOut(auth); });
+$("lockBtn").addEventListener("click", () => { stopChristmasMusic(); setAdminPage(false); $("santaDrawModal").classList.remove("open"); signOut(auth); });
 $("passCancelBtn").addEventListener("click", closeLoginModal);
 $("passSubmitBtn").addEventListener("click", submitLoginModal);
 ["emailInput", "passInput"].forEach((id) => {
@@ -741,6 +862,14 @@ document.addEventListener("keydown", (e) => {
     $("santaDrawModal").classList.remove("open");
     $("editWishModal").classList.remove("open");
     if (!wheelSpinning) $("wheelModal").classList.remove("open");
+  }
+});
+
+window.addEventListener("resize", () => {
+  const canvas = $("confettiCanvas");
+  if (canvas?.classList.contains("active")) {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
   }
 });
 
@@ -800,7 +929,10 @@ onAuthStateChanged(auth, (user) => {
   drawnNames.clear();
   syncEditorUI();
   if (user) { startListeners(); syncLocalStorage(); }
-  else { listeners.forEach((fn) => fn()); listeners = []; gezinsleden = [...STANDAARD_LEDEN]; allWishes = []; secretSantaEnabled = false; applyTheme("kerst"); renderColumns(); }
+  else {
+    stopChristmasMusic();
+    listeners.forEach((fn) => fn()); listeners = []; gezinsleden = [...STANDAARD_LEDEN]; allWishes = []; secretSantaEnabled = false; applyTheme("kerst"); renderColumns();
+  }
 });
 
 initEffects();
