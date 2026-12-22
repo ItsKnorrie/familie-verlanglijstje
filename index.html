@@ -72,7 +72,6 @@
     .name-btn:hover { background: rgba(255,255,255,0.24); transform: translateY(-1px); }
     .lock-btn, .admin-top-btn { background: rgba(255,255,255,0.16); color: var(--text); border: 1px solid rgba(255,255,255,0.24); padding: 7px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
     .lock-btn { background: rgba(214,40,40,0.45); }
-    /* Staat na basisregels zodat actieve styling altijd wint */
     .name-btn.active, .admin-top-btn.active-view { background: var(--gold); color: #111; border-color: var(--gold); }
 
     .santa-banner { background: var(--card); border: 1px solid rgba(252,191,73,0.45); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; display: none; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; box-shadow: 0 8px 22px rgba(0,0,0,0.25); }
@@ -167,6 +166,16 @@
     .santa-slot-name.pulse { transform: scale(1.1); }
     .santa-slot-sub { font-size: 0.85rem; color: var(--muted); }
 
+    /* Kerst Namenrad */
+    .wheel-modal { max-width: 470px; text-align: center; }
+    .wheel-stage { position: relative; display: flex; justify-content: center; align-items: center; padding: 10px 0; }
+    .wheel-pointer { position: absolute; top: 2px; font-size: 1.8rem; z-index: 2; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+    .wheel-canvas { width: 290px; height: 290px; border-radius: 50%; border: 5px solid var(--gold); box-shadow: 0 10px 28px rgba(0,0,0,0.45); background: rgba(0,0,0,0.25); }
+    .wheel-winner { font-size: 1.35rem; font-weight: 800; color: var(--gold); min-height: 34px; text-transform: capitalize; }
+    .wheel-pool { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .wheel-chip { font-size: 0.78rem; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,0.16); text-transform: capitalize; }
+    .wheel-chip.done { opacity: 0.42; text-decoration: line-through; }
+
     .lightbox-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 70; cursor: zoom-out; }
     .lightbox-backdrop.open { display: flex; }
     .lightbox-actions { position: fixed; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); z-index: 75; }
@@ -208,6 +217,7 @@
       <h1 id="pageTitle">🎄 Familie Verlanglijstje</h1>
       <div class="header-right">
         <div class="name-bar" id="nameBar"></div>
+        <button type="button" class="admin-top-btn" id="openWheelBtn" style="display:none;">🎡 Kerst Rad</button>
         <button type="button" class="admin-top-btn" id="openAdminPageBtn" style="display:none;">🛡️ Beheerderspagina</button>
         <button type="button" class="lock-btn" id="lockBtn" style="display:none;">Uitloggen</button>
       </div>
@@ -252,7 +262,7 @@
           <div class="field-group">
             <label for="newMemberInput">Nieuwe naam toevoegen</label>
             <div style="display:flex;gap:8px;">
-              <input type="text" id="newMemberInput" placeholder="bijv. testpersoon" />
+              <input type="text" id="newMemberInput" placeholder="bijv. moeke" />
               <button type="button" class="btn-primary" id="addMemberBtn">+ Toevoegen</button>
             </div>
           </div>
@@ -358,6 +368,24 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="wheelModal" role="dialog" aria-modal="true" aria-label="Kerst namenrad">
+    <div class="edit-modal wheel-modal">
+      <h2>🎡 Kerst Namenrad</h2>
+      <p id="wheelStatus">Druk op <strong>Spatie</strong> (of klik Draai) om te rollen.</p>
+      <div class="wheel-stage">
+        <div class="wheel-pointer">▼</div>
+        <canvas class="wheel-canvas" id="wheelCanvas" width="290" height="290"></canvas>
+      </div>
+      <div class="wheel-winner" id="wheelWinner"></div>
+      <div class="wheel-pool" id="wheelPool"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="resetWheelBtn">Ronde resetten</button>
+        <button type="button" class="btn-primary" id="spinWheelBtn">Draai (Spatie)</button>
+        <button type="button" class="btn-secondary" id="closeWheelBtn">Sluiten</button>
+      </div>
+    </div>
+  </div>
+
   <div class="lightbox-backdrop" id="lightbox" role="dialog" aria-modal="true" aria-label="Vergrote afbeelding">
     <div class="lightbox-actions"><button type="button" class="lightbox-close" id="lightboxClose">✕ Sluiten</button></div>
     <div class="lightbox-content" id="lightboxContent"><img id="lightboxImg" src="" alt="" /><div class="lightbox-caption" id="lightboxCaption"></div></div>
@@ -367,6 +395,6 @@
   <div id="decorSlotRight" aria-hidden="true"></div>
   <div class="snow-ground"></div>
 
-  <script type="module" src="app.js?v=9"></script>
+  <script type="module" src="app.js?v=10"></script>
 </body>
 </html>
