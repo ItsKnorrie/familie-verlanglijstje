@@ -182,7 +182,6 @@ function stopFireCrackle() {
   source.start();
 
   fireAudio = { source, masterGain };
-}
 
 function stopFireCrackle() {
   if (!fireAudio) return;
