@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mountAllDecor } from "./decor.js?v=12";
+import { mountAllDecor } from "./decor.js?v=13";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDz6Fd42QHT6dTX1vEmz32JJ7swB4VckRU",
@@ -24,6 +24,7 @@ const VALID_THEMES = ["kerst", "sinterklaas", "algemeen"];
 const LOCAL_STORAGE_KEY = "familie_verlanglijstje_items_v1";
 const MIGRATED_FLAG_KEY = "familie_verlanglijstje_migrated_v1";
 const MUSIC_MUTE_KEY = "familie_verlanglijstje_music_muted_v1";
+const MUSIC_VOLUME_KEY = "familie_verlanglijstje_music_volume_v1";
 const DEFAULT_MUSIC_FILE = "./kerstmuziek.mp3";
 const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
 
@@ -39,6 +40,7 @@ let listeners = [];
 let audioCtx = null;
 let bgAudio = null;
 let musicMuted = localStorage.getItem(MUSIC_MUTE_KEY) === "1";
+let musicVolume = Math.max(0, Math.min(1, Number(localStorage.getItem(MUSIC_VOLUME_KEY) ?? 0.25) || 0.25));
 let menuOpen = false;
 let wheelAngle = 0;
 let wheelSpinning = false;
@@ -116,10 +118,10 @@ function playWinSound() {
 
 function ensureBgAudio() {
   if (!bgAudio) {
-    bgAudio = new Audio(DEFAULT_MUSIC_FILE);
+    bgAudio = new Audio(new URL(DEFAULT_MUSIC_FILE, import.meta.url).href);
     bgAudio.loop = true;
-    bgAudio.volume = 0.25;
   }
+  bgAudio.volume = musicMuted ? 0 : musicVolume;
   return bgAudio;
 }
 
@@ -134,22 +136,28 @@ function scheduleNextCarolNote() {
     stopChristmasMusic();
     return;
   }
-  ensureBgAudio().play().catch(() => {});
+  const audio = ensureBgAudio();
+  audio.volume = musicVolume;
+  audio.play().catch(() => {});
 }
 
 function syncMusicUI() {
   const show = Boolean(currentUser && activeTheme === "kerst");
   $("christmasMenuWrap").style.display = show ? "inline-flex" : "none";
   if (!show) setMenuOpen(false);
+  const pct = Math.round(musicVolume * 100);
+  $("musicVolumeSlider").value = String(pct);
+  $("musicVolumeValue").textContent = musicMuted ? "0%" : `${pct}%`;
   $("musicMuteBtn").classList.toggle("muted", musicMuted);
   $("musicMuteBtn").textContent = musicMuted ? "🔇 Kerstmuziek uit" : "🔊 Kerstmuziek aan";
+  if (bgAudio) bgAudio.volume = musicMuted ? 0 : musicVolume;
   if (show && !musicMuted) scheduleNextCarolNote();
   else stopChristmasMusic();
 }
 
 function initFireplaceEmbers() {
-  $("embersLayer").innerHTML = Array.from({ length: 26 }, (_, i) =>
-    `<span class="ember" style="left:${18 + ((i * 19) % 64)}%;width:${3 + (i % 4)}px;height:${3 + (i % 4)}px;animation-duration:${(3.2 + (i % 5) * 0.9).toFixed(1)}s;animation-delay:${(-(i % 7) * 0.6).toFixed(1)}s;"></span>`
+  $("embersLayer").innerHTML = Array.from({ length: 30 }, (_, i) =>
+    `<span class="ember" style="left:${16 + ((i * 19) % 68)}%;width:${3 + (i % 4)}px;height:${3 + (i % 4)}px;animation-duration:${(3.0 + (i % 5) * 0.85).toFixed(1)}s;animation-delay:${(-(i % 7) * 0.55).toFixed(1)}s;"></span>`
   ).join("");
 }
 
@@ -747,6 +755,17 @@ $("musicMuteBtn").addEventListener("click", () => {
   localStorage.setItem(MUSIC_MUTE_KEY, musicMuted ? "1" : "0");
   syncMusicUI();
   setMenuOpen(false);
+});
+
+$("musicVolumeSlider").addEventListener("input", () => {
+  const pct = Number($("musicVolumeSlider").value) || 0;
+  musicVolume = pct / 100;
+  localStorage.setItem(MUSIC_VOLUME_KEY, String(musicVolume));
+  if (pct > 0 && musicMuted) {
+    musicMuted = false;
+    localStorage.setItem(MUSIC_MUTE_KEY, "0");
+  }
+  syncMusicUI();
 });
 
 $("openWheelBtn").addEventListener("click", () => {
