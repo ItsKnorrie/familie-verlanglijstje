@@ -27,6 +27,9 @@ const MUSIC_MUTE_KEY = "familie_verlanglijstje_music_muted_v1";
 const MUSIC_VOLUME_KEY = "familie_verlanglijstje_music_volume_v1";
 const DEFAULT_MUSIC_FILE = "./kerstmuziek.mp3";
 const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
+const DEFAULT_FIRE_FILE = "./vuur.mp3";
+const FIRE_VOLUME = 0.35;
+const FIREPLACE_MUSIC_CAP = 0.03;
 
 let gezinsleden = [...STANDAARD_LEDEN];
 let currentUser = null, activeEditor = null, activeTheme = "kerst";
@@ -123,7 +126,7 @@ function ensureBgAudio() {
     bgAudio = new Audio(new URL(DEFAULT_MUSIC_FILE, import.meta.url).href);
     bgAudio.loop = true;
   }
-  const targetVol = musicMuted ? 0 : (fireplaceActive ? Math.min(musicVolume, 0.08) : musicVolume);
+  const targetVol = musicMuted ? 0 : (fireplaceActive ? Math.min(musicVolume, FIREPLACE_MUSIC_CAP) : musicVolume);
   bgAudio.volume = targetVol;
   return bgAudio;
 }
@@ -134,20 +137,27 @@ function stopChristmasMusic() {
   }
 }
 
-function startFireCrackle() {
-  if (fireAudio) return;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-
-  const bufferSize = ctx.sampleRate * 2;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-
-  for (let i = 0; i < bufferSize; i++) {
-    const base = (Math.random() * 2 - 1) * 0.14;
-    const pop = Math.random() < 0.0014 ? (Math.random() * 2 - 1) * 0.95 : 0;
-    data[i] = base + pop;
+function ensureFireAudio() {
+  if (!fireAudio) {
+    fireAudio = new Audio(new URL(DEFAULT_FIRE_FILE, import.meta.url).href);
+    fireAudio.loop = true;
   }
+  fireAudio.volume = FIRE_VOLUME;
+  return fireAudio;
+}
+
+function startFireCrackle() {
+  const audio = ensureFireAudio();
+  audio.volume = FIRE_VOLUME;
+  audio.play().catch(() => {});
+}
+
+function stopFireCrackle() {
+  if (fireAudio) {
+    fireAudio.pause();
+    fireAudio.currentTime = 0;
+  }
+}
 
   const source = ctx.createBufferSource();
   source.buffer = buffer;
