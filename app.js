@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mountAllDecor } from "./decor.js?v=13";
+import { mountAllDecor } from "./decor.js?v=14";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDz6Fd42QHT6dTX1vEmz32JJ7swB4VckRU",
@@ -36,9 +36,11 @@ let isBusy = false, editingWishId = null, editStarsValue = 3, isSigningIn = fals
 let selectedStars = 3, uploadedImageDataUrl = "", allWishes = [];
 let listeners = [];
 
-// Kerst Namenrad, confetti, openhaard & achtergrondmuziek state
+// Kerst Namenrad, confetti, openhaard, knettergeluid & achtergrondmuziek state
 let audioCtx = null;
 let bgAudio = null;
+let fireAudio = null;
+let fireplaceActive = false;
 let musicMuted = localStorage.getItem(MUSIC_MUTE_KEY) === "1";
 let musicVolume = Math.max(0, Math.min(1, Number(localStorage.getItem(MUSIC_VOLUME_KEY) ?? 0.25) || 0.25));
 let menuOpen = false;
@@ -121,7 +123,8 @@ function ensureBgAudio() {
     bgAudio = new Audio(new URL(DEFAULT_MUSIC_FILE, import.meta.url).href);
     bgAudio.loop = true;
   }
-  bgAudio.volume = musicMuted ? 0 : musicVolume;
+  const targetVol = musicMuted ? 0 : (fireplaceActive ? Math.min(musicVolume, 0.08) : musicVolume);
+  bgAudio.volume = targetVol;
   return bgAudio;
 }
 
@@ -131,13 +134,63 @@ function stopChristmasMusic() {
   }
 }
 
+function startFireCrackle() {
+  if (fireAudio) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+
+  const bufferSize = ctx.sampleRate * 2;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+
+  for (let i = 0; i < bufferSize; i++) {
+    const base = (Math.random() * 2 - 1) * 0.14;
+    const pop = Math.random() < 0.0014 ? (Math.random() * 2 - 1) * 0.95 : 0;
+    data[i] = base + pop;
+  }
+
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+
+  const bandpass = ctx.createBiquadFilter();
+  bandpass.type = "bandpass";
+  bandpass.frequency.value = 950;
+  bandpass.Q.value = 0.7;
+
+  const highpass = ctx.createBiquadFilter();
+  highpass.type = "highpass";
+  highpass.frequency.value = 220;
+
+  const masterGain = ctx.createGain();
+  masterGain.gain.value = 0.22;
+
+  source.connect(bandpass);
+  bandpass.connect(highpass);
+  highpass.connect(masterGain);
+  masterGain.connect(ctx.destination);
+  source.start();
+
+  fireAudio = { source, masterGain };
+}
+
+function stopFireCrackle() {
+  if (!fireAudio) return;
+  try {
+    fireAudio.source.stop();
+    fireAudio.source.disconnect();
+    fireAudio.masterGain.disconnect();
+  } catch {}
+  fireAudio = null;
+}
+
 function scheduleNextCarolNote() {
   if (musicMuted || activeTheme !== "kerst" || !currentUser) {
     stopChristmasMusic();
     return;
   }
   const audio = ensureBgAudio();
-  audio.volume = musicVolume;
+  audio.volume = fireplaceActive ? Math.min(musicVolume, 0.08) : musicVolume;
   audio.play().catch(() => {});
 }
 
@@ -150,7 +203,9 @@ function syncMusicUI() {
   $("musicVolumeValue").textContent = musicMuted ? "0%" : `${pct}%`;
   $("musicMuteBtn").classList.toggle("muted", musicMuted);
   $("musicMuteBtn").textContent = musicMuted ? "🔇 Kerstmuziek uit" : "🔊 Kerstmuziek aan";
-  if (bgAudio) bgAudio.volume = musicMuted ? 0 : musicVolume;
+
+  const targetVol = musicMuted ? 0 : (fireplaceActive ? Math.min(musicVolume, 0.08) : musicVolume);
+  if (bgAudio) bgAudio.volume = targetVol;
   if (show && !musicMuted) scheduleNextCarolNote();
   else stopChristmasMusic();
 }
@@ -164,14 +219,20 @@ function initFireplaceEmbers() {
 function openFireplace() {
   if (!currentUser || activeTheme !== "kerst") return;
   setMenuOpen(false);
+  fireplaceActive = true;
   $("fireplaceModal").classList.add("open");
+  startFireCrackle();
+  syncMusicUI();
   if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
     document.documentElement.requestFullscreen().catch(() => {});
   }
 }
 
 function closeFireplace() {
+  fireplaceActive = false;
   $("fireplaceModal").classList.remove("open");
+  stopFireCrackle();
+  syncMusicUI();
   if (document.fullscreenElement && document.exitFullscreen) {
     document.exitFullscreen().catch(() => {});
   }
@@ -868,7 +929,7 @@ $("deleteClaimedBtn").addEventListener("click", async () => {
   finally { $("deleteClaimedBtn").disabled = false; }
 });
 
-$("lockBtn").addEventListener("click", () => { stopChristmasMusic(); closeFireplace(); setMenuOpen(false); setAdminPage(false); $("santaDrawModal").classList.remove("open"); signOut(auth); });
+$("lockBtn").addEventListener("click", () => { stopFireCrackle(); stopChristmasMusic(); closeFireplace(); setMenuOpen(false); setAdminPage(false); $("santaDrawModal").classList.remove("open"); signOut(auth); });
 $("passCancelBtn").addEventListener("click", closeLoginModal);
 $("passSubmitBtn").addEventListener("click", submitLoginModal);
 ["emailInput", "passInput"].forEach((id) => {
@@ -978,6 +1039,7 @@ onAuthStateChanged(auth, (user) => {
   syncEditorUI();
   if (user) { startListeners(); syncLocalStorage(); }
   else {
+    stopFireCrackle();
     stopChristmasMusic();
     closeFireplace();
     listeners.forEach((fn) => fn()); listeners = []; gezinsleden = [...STANDAARD_LEDEN]; allWishes = []; secretSantaEnabled = false; applyTheme("kerst"); renderColumns();
