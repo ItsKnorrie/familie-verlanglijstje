@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mountAllDecor } from "./decor.js?v=9";
+import { mountAllDecor } from "./decor.js?v=10";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDz6Fd42QHT6dTX1vEmz32JJ7swB4VckRU",
@@ -33,6 +33,12 @@ let isBusy = false, editingWishId = null, editStarsValue = 3, isSigningIn = fals
 let selectedStars = 3, uploadedImageDataUrl = "", allWishes = [];
 let listeners = [];
 
+// Kerst Namenrad state
+let audioCtx = null;
+let wheelAngle = 0;
+let wheelSpinning = false;
+let drawnNames = new Set();
+
 const $ = (id) => document.getElementById(id);
 const esc = (t) => { const d = document.createElement("div"); d.textContent = t || ""; return d.innerHTML; };
 const memberEmail = (m) => `${m}@wishlist.local`;
@@ -54,6 +60,165 @@ function updateStarPicker(containerSelector, val) {
   });
 }
 
+function getAudioCtx() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx?.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function playTickSound() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(760, ctx.currentTime);
+  gain.gain.setValueAtTime(0.06, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime + 0.05);
+}
+
+function playWinSound() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t = ctx.currentTime + i * 0.09;
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.09, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.3);
+  });
+}
+
+function getListNames() {
+  const fromLists = allWishes.map((w) => String(w.person || "").toLowerCase().trim()).filter(Boolean);
+  return [...new Set([...gezinsleden, ...fromLists])];
+}
+
+function getRemainingNames() {
+  const names = getListNames();
+  drawnNames = new Set([...drawnNames].filter((n) => names.includes(n)));
+  return names.filter((n) => !drawnNames.has(n));
+}
+
+function drawWheel() {
+  const canvas = $("wheelCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const names = getListNames();
+  const active = names.filter((n) => !drawnNames.has(n));
+  const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 8;
+  const palette = ["#d62828", "#1e6f50", "#b5830a", "#2b5b84", "#8c2d53", "#2d6a4f"];
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!active.length) {
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const slice = (Math.PI * 2) / active.length;
+    active.forEach((name, i) => {
+      const start = wheelAngle + i * slice;
+      const end = start + slice;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, end);
+      ctx.closePath();
+      ctx.fillStyle = palette[i % palette.length];
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(start + slice / 2);
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 15px 'Segoe UI', sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(name, r - 14, 5);
+      ctx.restore();
+    });
+  }
+
+  $("wheelPool").innerHTML = names
+    .map((n) => `<span class="wheel-chip${drawnNames.has(n) ? " done" : ""}">${esc(n)}</span>`)
+    .join("");
+}
+
+function spinWheel() {
+  if (wheelSpinning || activeTheme !== "kerst") return;
+  let remaining = getRemainingNames();
+  if (!remaining.length) {
+    drawnNames.clear();
+    remaining = getListNames();
+  }
+  if (!remaining.length) return;
+
+  wheelSpinning = true;
+  $("spinWheelBtn").disabled = true;
+  $("wheelWinner").textContent = "";
+
+  const slice = (Math.PI * 2) / remaining.length;
+  const winnerIdx = Math.floor(Math.random() * remaining.length);
+  const pointerAngle = -Math.PI / 2;
+  const targetCenter = pointerAngle - (winnerIdx + 0.5) * slice;
+  const startAngle = wheelAngle;
+  const normalizedDelta = ((targetCenter - startAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  const totalDelta = Math.PI * 2 * 6 + normalizedDelta;
+  const duration = 3600;
+  const startTime = performance.now();
+  let lastTickIdx = -1;
+
+  function frame(now) {
+    const p = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    wheelAngle = startAngle + totalDelta * eased;
+    drawWheel();
+
+    const tickIdx = Math.floor(((wheelAngle % (Math.PI * 2)) + Math.PI * 2) / slice);
+    if (tickIdx !== lastTickIdx) {
+      lastTickIdx = tickIdx;
+      playTickSound();
+    }
+
+    if (p < 1) {
+      requestAnimationFrame(frame);
+      return;
+    }
+
+    const winner = remaining[winnerIdx];
+    drawnNames.add(winner);
+    playWinSound();
+    $("wheelWinner").textContent = `🎄 ${winner}!`;
+    $("wheelStatus").textContent = getRemainingNames().length
+      ? `${getRemainingNames().length} naam/namen over in deze ronde.`
+      : "Iedereen is geweest — volgende draai start een nieuwe ronde!";
+    drawWheel();
+    wheelSpinning = false;
+    $("spinWheelBtn").disabled = false;
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function syncWheelButton() {
+  const show = Boolean(currentUser && activeEditor && activeTheme === "kerst" && !isAdminPageOpen);
+  $("openWheelBtn").style.display = show ? "inline-block" : "none";
+  if (!show && !wheelSpinning) $("wheelModal").classList.remove("open");
+}
+
 function setAdminPage(open) {
   const canOpenAdmin = Boolean(currentUser && activeEditor === "jorre");
   isAdminPageOpen = Boolean(open && canOpenAdmin);
@@ -62,6 +227,7 @@ function setAdminPage(open) {
   $("toolbarBox").classList.toggle("open", Boolean(currentUser && activeEditor) && !isAdminPageOpen);
   $("formBox").classList.toggle("open", Boolean(currentUser && activeEditor) && !isAdminPageOpen);
   syncSecretSantaUI();
+  syncWheelButton();
   renderColumns();
 }
 
@@ -110,6 +276,7 @@ function applyTheme(theme) {
     btn.querySelector(".theme-badge").style.display = isAct ? "inline-block" : "none";
     btn.disabled = !canEdit;
   });
+  syncWheelButton();
 }
 
 function renderAdminMembers() {
@@ -235,6 +402,7 @@ function syncEditorUI() {
 
   applyTheme(activeTheme);
   syncSecretSantaUI();
+  syncWheelButton();
   renderAdminMembers();
 }
 
@@ -414,10 +582,12 @@ function startListeners() {
       gezinsleden = [...STANDAARD_LEDEN, ...extra];
       syncEditorUI();
       renderColumns();
+      if ($("wheelModal").classList.contains("open")) drawWheel();
     }),
     onSnapshot(query(wishesCollection, orderBy("createdAt", "desc")), (snap) => {
       allWishes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       renderColumns();
+      if ($("wheelModal").classList.contains("open")) drawWheel();
     }),
     onSnapshot(globalSettingsDoc, (snap) => {
       const data = snap.exists() ? snap.data() || {} : {};
@@ -436,6 +606,23 @@ function startListeners() {
 }
 
 // Event-koppelingen
+$("openWheelBtn").addEventListener("click", () => {
+  $("wheelWinner").textContent = "";
+  $("wheelStatus").textContent = "Druk op Spatie (of klik Draai) om te rollen.";
+  drawWheel();
+  $("wheelModal").classList.add("open");
+});
+$("closeWheelBtn").addEventListener("click", () => { if (!wheelSpinning) $("wheelModal").classList.remove("open"); });
+$("wheelModal").addEventListener("click", (e) => { if (e.target === $("wheelModal") && !wheelSpinning) $("wheelModal").classList.remove("open"); });
+$("spinWheelBtn").addEventListener("click", spinWheel);
+$("resetWheelBtn").addEventListener("click", () => {
+  if (wheelSpinning) return;
+  drawnNames.clear();
+  $("wheelWinner").textContent = "";
+  $("wheelStatus").textContent = "Ronde gereset. Druk op Spatie om te draaien.";
+  drawWheel();
+});
+
 $("openAdminPageBtn").addEventListener("click", () => setAdminPage(!isAdminPageOpen));
 $("closeAdminPageBtn").addEventListener("click", () => setAdminPage(false));
 document.querySelectorAll(".theme-option-btn").forEach((b) => b.addEventListener("click", () => { applyTheme(b.dataset.theme); updateGlobalSettings({ theme: b.dataset.theme }); }));
@@ -544,10 +731,16 @@ $("editSaveBtn").addEventListener("click", async () => {
 $("lightboxClose").addEventListener("click", (e) => { e.stopPropagation(); $("lightbox").classList.remove("open"); $("lightboxImg").src = ""; });
 $("lightbox").addEventListener("click", (e) => { if (e.target === $("lightbox")) { $("lightbox").classList.remove("open"); $("lightboxImg").src = ""; } });
 document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && $("wheelModal").classList.contains("open")) {
+    e.preventDefault();
+    spinWheel();
+    return;
+  }
   if (e.key === "Escape") {
     $("lightbox").classList.remove("open");
     $("santaDrawModal").classList.remove("open");
     $("editWishModal").classList.remove("open");
+    if (!wheelSpinning) $("wheelModal").classList.remove("open");
   }
 });
 
@@ -604,6 +797,7 @@ onAuthStateChanged(auth, (user) => {
   currentUser = user;
   activeEditor = resolveMemberFromUser(user);
   mySecretSantaMatch = null; isMatchHidden = false;
+  drawnNames.clear();
   syncEditorUI();
   if (user) { startListeners(); syncLocalStorage(); }
   else { listeners.forEach((fn) => fn()); listeners = []; gezinsleden = [...STANDAARD_LEDEN]; allWishes = []; secretSantaEnabled = false; applyTheme("kerst"); renderColumns(); }
