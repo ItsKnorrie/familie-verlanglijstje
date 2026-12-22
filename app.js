@@ -24,6 +24,7 @@ const VALID_THEMES = ["kerst", "sinterklaas", "algemeen"];
 const LOCAL_STORAGE_KEY = "familie_verlanglijstje_items_v1";
 const MIGRATED_FLAG_KEY = "familie_verlanglijstje_migrated_v1";
 const MUSIC_MUTE_KEY = "familie_verlanglijstje_music_muted_v1";
+const DEFAULT_MUSIC_FILE = "./kerstmuziek.mp3";
 const FALLBACK_IMG = "https://placehold.co/400x300/222/fff?text=Cadeau";
 
 let gezinsleden = [...STANDAARD_LEDEN];
@@ -36,24 +37,13 @@ let listeners = [];
 
 // Kerst Namenrad, confetti & achtergrondmuziek state
 let audioCtx = null;
+let bgAudio = null;
 let musicMuted = localStorage.getItem(MUSIC_MUTE_KEY) === "1";
-let musicTimer = null;
-let musicStep = 0;
 let wheelAngle = 0;
 let wheelSpinning = false;
 let drawnNames = new Set();
 let confettiParticles = [];
 let confettiFrameId = null;
-
-// Jingle Bells (noot-frequentie in Hz, duur in beats)
-const CAROL_NOTES = [
-  [659.25, 1], [659.25, 1], [659.25, 2],
-  [659.25, 1], [659.25, 1], [659.25, 2],
-  [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 4],
-  [698.46, 1], [698.46, 1], [698.46, 1.5], [698.46, 0.5],
-  [698.46, 1], [659.25, 1], [659.25, 1], [659.25, 0.5], [659.25, 0.5],
-  [659.25, 1], [587.33, 1], [587.33, 1], [659.25, 1], [587.33, 2], [783.99, 2]
-];
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => { const d = document.createElement("div"); d.textContent = t || ""; return d.innerHTML; };
@@ -116,43 +106,34 @@ function playWinSound() {
   });
 }
 
+function ensureBgAudio() {
+  if (!bgAudio) {
+    bgAudio = new Audio(DEFAULT_MUSIC_FILE);
+    bgAudio.loop = true;
+    bgAudio.volume = 0.25;
+  }
+  return bgAudio;
+}
+
 function stopChristmasMusic() {
-  if (musicTimer) {
-    clearTimeout(musicTimer);
-    musicTimer = null;
+  if (bgAudio) {
+    bgAudio.pause();
   }
 }
 
 function scheduleNextCarolNote() {
-  stopChristmasMusic();
-  if (musicMuted || activeTheme !== "kerst" || !currentUser) return;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-
-  const [freq, beats] = CAROL_NOTES[musicStep % CAROL_NOTES.length];
-  musicStep += 1;
-  const dur = beats * 0.34;
-
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(freq, ctx.currentTime);
-  gain.gain.setValueAtTime(0.001, ctx.currentTime);
-  gain.gain.linearRampToValueAtTime(0.032, ctx.currentTime + 0.03);
-  gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + dur * 0.92);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start();
-  osc.stop(ctx.currentTime + dur);
-
-  musicTimer = setTimeout(scheduleNextCarolNote, dur * 1000);
+  if (musicMuted || activeTheme !== "kerst" || !currentUser) {
+    stopChristmasMusic();
+    return;
+  }
+  ensureBgAudio().play().catch(() => {});
 }
 
 function syncMusicUI() {
-  const btn = $("musicMuteBtn");
   const show = Boolean(currentUser && activeTheme === "kerst");
-  btn.style.display = show ? "inline-block" : "none";
-  btn.classList.toggle("muted", musicMuted);
-  btn.textContent = musicMuted ? "🔇 Kerstmuziek uit" : "🔊 Kerstmuziek aan";
+  $("musicMuteBtn").style.display = show ? "inline-block" : "none";
+  $("musicMuteBtn").classList.toggle("muted", musicMuted);
+  $("musicMuteBtn").textContent = musicMuted ? "🔇 Kerstmuziek uit" : "🔊 Kerstmuziek aan";
   if (show && !musicMuted) scheduleNextCarolNote();
   else stopChristmasMusic();
 }
